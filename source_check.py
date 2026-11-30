@@ -114,12 +114,17 @@ def get_json(url, params=None, headers=None):
     return r.json()
 
 
+def redact(text):
+    """Strip API keys from error text (requests puts the full URL, key included, in its messages)."""
+    return re.sub(r"(?i)\b(apikey|api_key|token|key)=[^&\s'\")]+", r"\1=***", str(text))
+
+
 def attempt(source, what, fn):
     """Run fn; on failure log an issue (e.g. paywalled endpoint) and return None."""
     try:
         return fn()
     except Exception as e:
-        ISSUES.append((source, what, f"{type(e).__name__}: {str(e)[:130]}"))
+        ISSUES.append((source, what, f"{type(e).__name__}: {redact(e)[:130]}"))
         return None
 
 
@@ -361,7 +366,7 @@ def collect_edgar():
     tickers = get_json("https://www.sec.gov/files/company_tickers.json", headers=H)
     m = next((v for v in tickers.values() if v["ticker"] == TICKER), None)
     if not m:
-        raise RuntimeError(f"{TICKER} not in EDGAR ticker map (non-US filer?)")
+        raise RuntimeError(f"{TICKER} not in EDGAR ticker map (delisted or acquired, ticker changed, or non-US filer)")
     CTX["name"] = clean_name(m["title"])
     CTX["cik"] = str(m["cik_str"]).zfill(10)
     time.sleep(0.2)
@@ -553,6 +558,7 @@ def collect_yfinance():
     t = yf.Ticker(TICKER)
     info = t.info or {}
     CTX["sector"] = CTX["sector"] or info.get("sector", "")
+    CTX["yf_shares"] = info.get("sharesOutstanding")
     if CTX["name"] == TICKER and info.get("shortName"):
         CTX["name"] = clean_name(info["shortName"])
 
@@ -594,7 +600,11 @@ def collect_yfinance():
 
     px = attempt(S, "price history", lambda: yf.download(list(dict.fromkeys([TICKER, "SPY"])), period="1y",
                                                          auto_adjust=True, progress=False)["Close"].dropna())
-    if px is not None and TICKER in px:
+    stale = px is not None and TICKER in px and (len(px) < 120 or (date.today() - px.index[-1].date()).days > 10)
+    if stale:
+        ISSUES.append((S, "price history", f"only {len(px)} usable daily rows, last {str(px.index[-1])[:10]} "
+                                           "(delisted, acquired or newly listed?); beta, volatility, drawdown skipped"))
+    if px is not None and TICKER in px and not stale:
         CTX["px_end"] = str(px.index[-1])[:10]
         r = px.pct_change().dropna()
         if "SPY" in px and TICKER != "SPY":
@@ -673,7 +683,7 @@ def run(name, fn, env=None):
     try:
         fn()
     except Exception as e:
-        ISSUES.append((name, "collector", f"{type(e).__name__}: {str(e)[:150]}"))
+        ISSUES.append((name, "collector", f"{type(e).__name__}: {redact(e)[:150]}"))
     n, iss = count_rows(name), sum(1 for i in ISSUES if i[0] == name)
     STATUS[name] = f"FAILED" if n == 0 else (f"OK ({n} values)" if iss == 0 else f"PARTIAL ({n} values, {iss} issue(s))")
 
@@ -821,12 +831,10 @@ TOPICS = [
     ("market_risk", ["mrisk"], ["interest rate", "foreign currency", "exchange rate", "hypothetical", "equity price",
                                 "fixed rate", "floating rate", "variable rate", "market risk"],
      ["floating_rate_share", "debt_rate_weighted", "beta", "annualized_volatility"], 3),
-    ("segments_and_geography", ["mdna", "segments"], ["segment", "geograph", "region", "international", "americas", "europe",
-                                                      "asia", "united states", "by product", "by category"],
-     ["revenue_by_segment", "revenue_by_region"], 4),
     ("customers_and_seasonality", ["concentration", "business", "mdna", "risks"],
-     ["seasonal", "fourth quarter", "holiday", "largest customer", "significant customer", "major customer",
-      "customers accounted", "accounted for", "concentration of"],
+     ["seasonal", "largest customer", "significant customer", "major customer", "customers accounted",
+      "accounted for approximately", "accounted for more than", "% of our total", "% of net sales", "% of total revenue",
+      "% of our revenue", "% of revenues"],
      ["customer_concentration", "seasonality_peak_quarter_share", "revenue_quarterly"], 4),
     ("operating_costs", ["mdna"], ["cost of revenue", "cost of sales", "cost of goods", "research and development", "selling, general",
                                   "marketing", "depreciation", "amortization", "headcount", "freight", "tariff", "inflation"],
@@ -843,15 +851,29 @@ TOPICS = [
     ("results_of_operations", ["mdna"], ["revenue", "net sales", "gross margin", "operating income", "increase", "decrease",
                                          "compared", "primarily", "due to", "driven by", "margin"],
      ["revenue", "revenue_yoy", "revenue_qoq", "revenue_cagr_3y", "gross_margin", "operating_margin", "net_margin"], 4),
+    ("segments_and_geography", ["mdna", "segments"], ["segment", "geograph", "region", "americas", "europe",
+                                                      "asia", "united states", "by product", "by category"],
+     ["revenue_by_segment", "revenue_by_region"], 4),
 ]
 
 
 def html_to_lines(html):
     """Filing HTML -> list of clean text lines (one paragraph per line); tables and XBRL header dropped."""
-    from bs4 import BeautifulSoup
+    import warnings
+    from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
+    warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
     soup = BeautifulSoup(html, "lxml")
-    for t in soup.find_all(["script", "style", "table", "head"]):
+    for t in soup.find_all(["script", "style", "head"]):
         t.decompose()
+    for t in soup.find_all("table"):
+        # data tables go; a short text-only table is usually a heading laid out in cells (e.g. "ITEM 7. | MD&A")
+        txt = re.sub(r"\s+", " ", t.get_text(" ")).strip()
+        if txt and len(txt) < 200 and re.match(r"(?i)(part\s+[iv]+\b|item\s*\d|note\s*\d)", txt):
+            nd = soup.new_tag("div")
+            nd.string = txt
+            t.replace_with(nd)
+        else:
+            t.decompose()
     for t in soup.find_all(lambda x: x.name and x.name.lower() in ("ix:header", "ix:hidden")):
         t.decompose()
     for t in soup.find_all(lambda x: x.name in ("span", "a", "b", "i", "u", "font", "em", "strong", "sup", "sub")
@@ -886,6 +908,15 @@ def find_sections(lines):
     return secs, allnotes
 
 
+def pick_debt_notes(notes, k=2):
+    """Up to k debt notes with real content, in filing order, merged (corporate debt and vehicle-program debt, for example)."""
+    c = [(label, body) for label, title, body in notes if DEBT_RE.search(title) and len(body) >= 8]
+    top = sorted(sorted(c, key=lambda x: -len(x[1]))[:k], key=lambda x: [l for l, _ in c].index(x[0]))
+    if not top:
+        return None
+    return " / ".join(l for l, _ in top), [ln for _, b in top for ln in b]
+
+
 def pick_note(notes, rx):
     """The longest note whose title matches rx (headings can also appear in an index of notes)."""
     c = [(label, body) for label, title, body in notes if rx.search(title)]
@@ -899,16 +930,61 @@ def _cut(p):
     return (p[:cut + 1] if cut > 200 else p[:PARA_MAX].rsplit(" ", 1)[0]) + " [...]"
 
 
-def pick_paragraphs(lines, keywords, n):
+# Subheadings that usually sit above the paragraphs a topic needs (MD&A and notes are organised this way)
+HEADS = {
+    "results_of_operations": r"results of operations|compared to|compared with|net sales|^sales$|^revenues?$|^net revenues?",
+    "operating_costs": r"operating expenses|gross (profit|margin)|cost of|selling, general|^sg&a|expenses",
+    "segments_and_geography": r"segment|americas|international|geograph|region",
+    "customers_and_seasonality": r"season|concentration",
+    "liquidity_and_capital": r"liquidity|capital resources|financial condition|capital expenditures|^overview$",
+    "cash_flows": r"cash flows?|operating activities|investing activities|financing activities",
+    "debt_note": r"^debt|long-term (corporate )?debt|borrowing|financing arrangements|credit (facilit|agreement)|notes",
+    "covenants": r"covenant|debt and financing|financing arrangements",
+    "interest_and_tax": r"interest and other|interest expense|income taxes?|provision for income|other income",
+    "market_risk": r"interest rate|foreign (currency|exchange)|market risk|commodity",
+}
+RUNIN_RE = re.compile(r"^([A-Z][A-Za-z,&\u2019' /\-]{2,60})\.\s")
+
+
+def _is_heading(l):
+    if len(l) > 90 or len(l) < 3 or l[-1] in ".:;,":
+        return False
+    if l[0] in "(\u2014_-" or l.lower().startswith(("note:", "table", "(1)")):
+        return False
+    letters = [c for c in l if c.isalpha()]
+    if len(letters) < 3 or sum(c.isdigit() for c in l) > 0.2 * len(l):
+        return False
+    return l.isupper() or (l[0].isupper() and len(l.split()) <= 9)
+
+
+def headings_for(lines):
+    """Heading above each line: the nearest standalone subheading, or a run-in one ('Net Sales. Net sales for ...')."""
+    cur, out, crit = "", [], False
+    for l in lines:
+        if _is_heading(l):
+            crit = crit or l.upper().startswith("CRITICAL ACCOUNTING")   # accounting-policy text, not results
+            cur = "" if crit else l
+            out.append(cur)
+            continue
+        m = RUNIN_RE.match(l)
+        out.append(m.group(1) if m and len(m.group(1).split()) <= 7 else cur)
+    return out
+
+
+def pick_paragraphs(lines, keywords, n, head_rx=None):
+    heads = headings_for(lines)
+    hre = re.compile(head_rx, re.I) if head_rx else None
     scored = []
     for i, p in enumerate(lines):
-        if len(p) < 80 or "forward-looking" in p.lower():
-            continue
+        if len(p) < 80 or "forward-looking" in p.lower() or p.endswith(":") or re.match(r"\(\w{1,2}\)", p) \
+                or (len(p) < 300 and re.search(r"\b(refer to|for additional information|see (part|item|note))", p, re.I)):
+            continue        # table lead-ins (the table is dropped) and footnote markers
         low = p.lower()
         hit = [k for k in keywords if k in low]
-        if not hit:
+        in_head = bool(hre and hre.search(heads[i]))
+        if not hit and not in_head:
             continue
-        sc = 2 * len(hit) + sum(low.count(k) for k in hit) + (1 if re.search(r"[$%]", p) else 0)
+        sc = 2 * len(hit) + sum(low.count(k) for k in hit) + (1 if re.search(r"[$%]", p) else 0) + (6 if in_head else 0)
         scored.append((sc, i, p))
     best = sorted(scored, key=lambda x: (-x[0], x[1]))[:n]
     return [p for _, _, p in sorted(best, key=lambda x: x[1])]
@@ -921,14 +997,14 @@ def extract_excerpts(html, form, period_end, url, used=None, budget=TEXT_BUDGET)
     k = form.startswith("10-K")
     where = {"mdna": secs.get("7" if k else "2"), "mrisk": secs.get("7A" if k else "3"),
              "business": secs.get("1") if k else None, "risks": secs.get("1A") if k else None,
-             "debt": pick_note(notes, DEBT_RE), "segments": pick_note(notes, SEG_RE),
+             "debt": pick_debt_notes(notes), "segments": pick_note(notes, SEG_RE),
              "concentration": pick_note(notes, CONC_RE)}
     out = []
     for tid, places, kws, supports, n in TOPICS:
         paras, labels = [], []
         for pl in places:
             if where.get(pl):
-                got = [p for p in pick_paragraphs(where[pl][1], kws, n) if p not in used and p not in paras]
+                got = [p for p in pick_paragraphs(where[pl][1], kws, n, HEADS.get(tid)) if p not in used and p not in paras]
                 if got:
                     labels.append(where[pl][0])     # list only the sections that contributed
                     paras += got
@@ -1069,7 +1145,7 @@ def _clean(v):
         return None
     if math.isnan(v) or math.isinf(v):
         return None
-    return int(v) if v == int(v) and abs(v) >= 1000 else v
+    return int(v) if v == int(v) else v
 
 
 def build_json():
@@ -1077,6 +1153,16 @@ def build_json():
     if not facts:
         raise RuntimeError("EDGAR data is required for the JSON (SEC_USER_AGENT missing or EDGAR failed)")
     tag_rev, rrows = best_rows(facts, TAGS_REV)
+    seen = {(r.get("start"), r["end"]) for r in rrows}
+    for tg in TAGS_REV:         # fill periods the chosen tag lacks from the other revenue tags
+        node = facts.get("us-gaap", {}).get(tg)
+        if tg == tag_rev or not node or "USD" not in node["units"]:
+            continue
+        for r in node["units"]["USD"]:
+            k = (r.get("start"), r["end"])
+            if r.get("form") in FORMS and k not in seen:
+                rrows.append(r)
+                seen.add(k)
     ann = duration_series(rrows, 350, 380)
     fy_ends = sorted({e for (_, e) in ann}, reverse=True)
     fe = fy_ends[0]
@@ -1119,6 +1205,10 @@ def build_json():
             ROWUSED[(name, e)] = r
     # fill SEC gaps from the other sources (FMP, then yfinance); remember where each value came from
     SRC = {n: {e: "SEC" for e in V[n]} for n in V}
+    gp_derived = False
+    for e in pers:
+        if V["gross_profit"][e] is None and V["revenue"][e] is not None and V["cogs"][e] is not None:
+            V["gross_profit"][e], gp_derived = V["revenue"][e] - V["cogs"][e], True
     for name, tags, kind in SEC_ITEMS:
         if kind not in ("flow", "instant"):
             continue
@@ -1173,11 +1263,18 @@ def build_json():
     for name, tags, kind in SEC_ITEMS:
         unit = UNITS.get(name, "usd")
         if kind == "dei":
-            entry(name, unit, [(shares_end, "latest", sh["val"] if sh else None)])
+            if sh:
+                entry(name, unit, [(shares_end, "latest", sh["val"])])
+            elif CTX.get("yf_shares"):
+                entry(name, unit, [(last, "latest", CTX["yf_shares"])], source=["yfinance"])
+                out[-1]["values"][0]["source"] = "yfinance"
+            else:
+                entry(name, unit, [(last, "latest", None)])
         elif kind in ("fyinstant", "rate", "fyflow_shares"):
             entry(name, unit, [(fe, "latest" if kind == "rate" else "fy", V[name][fe])])
         elif name in HIST:
-            entry(name, unit, [(e, "fy" if not (live and e == E) else basis_for(kind, e), V[name][e]) for e in pers])
+            entry(name, unit, [(e, "fy" if not (live and e == E) else basis_for(kind, e), V[name][e]) for e in pers],
+                  typ="derived" if name == "gross_profit" and gp_derived else "direct")
         else:
             entry(name, unit, [(last, "ttm" if kind == "flow" and live else ("fy" if kind == "flow" else "latest"), V[name][last])])
 
@@ -1213,15 +1310,17 @@ def build_json():
     entry("quick_ratio", "x", [(last, "latest", rd(div(None if q is None else q + (at("st_investments") or 0), cl), 2))], typ="derived")
     entry("total_debt", "usd", [(last, "latest", debt_at(last))], typ="derived")
     entry("net_debt", "usd", [(last, "latest", netdebt_at(last))], typ="derived")
-    eb = ebitda_at(last)
-    interest = V["interest_expense"][last] if V["interest_expense"][last] is not None else V["interest_paid"][last]
-    principal = V["maturity_y1"][fe]
-    if principal is None:
-        principal = V["ltd_current"][last] if V["ltd_current"][last] is not None else V["debt_current"][last]
-    fccr = None
-    if None not in (eb, V["capex"][last], V["taxes_paid"][last], interest, principal):
-        fccr = rd(div(eb - V["capex"][last] - V["taxes_paid"][last], interest + principal), 2)
-    entry("fixed_charge_coverage_ratio", "x", [(last, last_basis, fccr)], typ="derived")
+    def fccr_at(e):
+        eb = ebitda_at(e)
+        interest = V["interest_expense"][e] if V["interest_expense"][e] is not None else V["interest_paid"][e]
+        principal = V["maturity_y1"][fe] if e == fe else None
+        if principal is None:
+            principal = V["ltd_current"][e] if V["ltd_current"][e] is not None else V["debt_current"][e]
+        if None in (eb, V["capex"][e], V["taxes_paid"][e], interest, principal):
+            return None     # cash taxes are often only in the 10-K, so the TTM period can be null while fiscal years are not
+        return rd(div(eb - V["capex"][e] - V["taxes_paid"][e], interest + principal), 2)
+
+    entry("fixed_charge_coverage_ratio", "x", ser(fccr_at), typ="derived")
 
     # quarterly revenue
     ql = quarterly_with_q4(rrows)
@@ -1295,7 +1394,9 @@ def build_json():
     filings = {}
     cik = int(CTX["cik"])
     for e in pers:   # the filing that first reported the period (later filings repeat it as a comparative)
-        cand = [r for r in rrows if r["end"] == e and "start" in r]
+        cand = [r for tg in TAGS_REV for r in facts.get("us-gaap", {}).get(tg, {}).get("units", {}).get("USD", [])
+                if r.get("form") in FORMS and r["end"] == e and "start" in r
+                and (ddays(r["start"], r["end"]) >= 350 if not (live and e == E) else ddays(r["start"], r["end"]) <= 100)]
         r = min(cand, key=lambda r: r["filed"]) if cand else None
         if r:
             filings[e] = f"https://www.sec.gov/Archives/edgar/data/{cik}/{r['accn'].replace('-', '')}/"
