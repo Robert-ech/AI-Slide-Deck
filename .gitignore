@@ -13,3 +13,16 @@ output/
 tsconfig.tsbuildinfo
 .DS_Store
 .playwright-cli/
+# Saksham's script outputs (output_<TICKER>.json, context_<TICKER>.json, filing .htm)
+*.json
+*.htm
+# ...but keep project and code-folder JSON tracked
+!package.json
+!package-lock.json
+!tsconfig.json
+!src/**/*.json
+!tests/**/*.json
+!docs/**/*.json
+!engine/**/*.json
+!pipeline/**/*.json
+!calculations/**/*.json

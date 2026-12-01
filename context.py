@@ -1,0 +1,326 @@
+"""
+Context collector (filing text) for the AI Pitch Deck memo.
+Fetches the latest 10-K (and the latest 10-Q if it is newer) from SEC EDGAR, cleans the HTML, and keeps short
+verbatim excerpts by topic (MD&A, debt note, market risk, segments ...). Nothing is summarized here; the LLM
+layer uses these excerpts as context to explain the metrics from source_check.py.
+
+Usage:  python context.py [TICKER] [--out PATH]
+  Writes context_<TICKER>.json (or PATH). Independent of source_check.py: only SEC is used.
+Keys go in the same .env file (SEC_USER_AGENT is required by EDGAR, e.g. "Your Name your@email.com").
+Install: pip install -r requirements.txt   (needs beautifulsoup4 and lxml)
+
+Output shape:
+  {"company": {"name", "ticker", "cik"},
+   "filing_text": [{"id", "topic", "supports": [metric names], "form", "period_end", "section", "filing", "text"}]}
+"""
+import argparse
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+import requests
+
+try:  # keys live in a .env file next to this script (see .env.example)
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).resolve().parent / ".env")
+except ImportError:
+    pass
+
+TIMEOUT = 20
+
+
+def get_json(url, headers=None):
+    r = requests.get(url, headers=headers, timeout=TIMEOUT)
+    r.raise_for_status()
+    return r.json()
+
+
+def clean_name(n):
+    n = re.sub(r"[,\s]+(inc\.?|corp\.?|corporation|co\.?|ltd\.?|plc|holdings?|company|/de/)\b.*$",
+               "", n.strip(), flags=re.I)
+    return n.title() if n.isupper() else n
+
+
+def lookup_company(ticker, headers):
+    tickers = get_json("https://www.sec.gov/files/company_tickers.json", headers=headers)
+    m = next((v for v in tickers.values() if v["ticker"] == ticker), None)
+    if not m:
+        raise RuntimeError(f"{ticker} not in EDGAR ticker map (delisted or acquired, ticker changed, or non-US filer)")
+    return {"name": clean_name(m["title"]), "ticker": ticker, "cik": str(m["cik_str"]).zfill(10)}
+
+
+# --------------------------------------------------------------------------- filing text (MD&A and debt note)
+# Verbatim excerpts from the latest 10-K and 10-Q, cleaned and selected by topic. Nothing is summarized
+# here; the memo layer writes the explanations and cites these excerpts.
+TEXT_BUDGET = 60000        # characters across all excerpts
+EXCERPT_MAX = 3500         # characters per excerpt
+PARA_MAX = 1200            # a single longer paragraph is cut at a sentence end and marked [...]
+DEBT_RE = re.compile(r"\b(debt|borrowings?|credit (facilit|agreement)|financing arrangements|notes payable)", re.I)
+ITEM_RE = re.compile(r"^\s*item\s*(\d{1,2}[AB]?)\s*[\.\:\-–—]?\s*(.{0,150})$", re.I)
+NOTE_RE = re.compile(r"^\s*(?:note\s+)?(\d{1,2})\s*[\.\:\-–—]\s*([A-Z][A-Za-z ,\-&'’]{2,90})$", re.I)
+SEG_RE = re.compile(r"segment|geograph", re.I)
+CONC_RE = re.compile(r"concentration|major customer|significant customer|revenues?$", re.I)
+# (topic id, where, keywords, metrics it explains, max paragraphs)
+# where: mdna = Item 7 (10-Q: Item 2), mrisk = Item 7A (10-Q: Item 3), business = Item 1, risks = Item 1A,
+# debt / segments / concentration = the matching note to the financial statements
+# order matters: specific topics come first so generic ones (results, liquidity) do not take their paragraphs
+TOPICS = [
+    ("debt_note", ["debt"], ["interest", "rate", "sofr", "floating", "variable", "fixed", "matur", "term loan",
+                             "senior notes", "revolving", "credit agreement", "covenant", "principal"],
+     ["interest_expense", "debt_rate_weighted", "floating_rate_share", "maturity_y1", "ltd_total", "fixed_charge_coverage_ratio"], 5),
+    ("covenants", ["mdna", "debt"], ["covenant", "fixed charge", "leverage ratio", "coverage ratio", "in compliance"],
+     ["fixed_charge_coverage_ratio", "net_debt_to_ebitda"], 3),
+    ("market_risk", ["mrisk"], ["interest rate", "foreign currency", "exchange rate", "hypothetical", "equity price",
+                                "fixed rate", "floating rate", "variable rate", "market risk"],
+     ["floating_rate_share", "debt_rate_weighted", "beta", "annualized_volatility"], 3),
+    ("customers_and_seasonality", ["concentration", "business", "mdna", "risks"],
+     ["seasonal", "largest customer", "significant customer", "major customer", "customers accounted",
+      "accounted for approximately", "accounted for more than", "% of our total", "% of net sales", "% of total revenue",
+      "% of our revenue", "% of revenues"],
+     ["customer_concentration", "seasonality_peak_quarter_share", "revenue_quarterly"], 4),
+    ("operating_costs", ["mdna"], ["cost of revenue", "cost of sales", "cost of goods", "research and development", "selling, general",
+                                  "marketing", "depreciation", "amortization", "headcount", "freight", "tariff", "inflation"],
+     ["cogs", "sga", "da", "ebitda", "ebitda_margin", "gross_margin", "operating_margin"], 4),
+    ("cash_flows", ["mdna"], ["operating activities", "investing activities", "financing activities", "capital expenditures",
+                             "purchases of property", "free cash flow", "share repurchase", "dividends paid", "working capital"],
+     ["cfo", "capex", "dividends", "buybacks", "debt_repaid", "debt_issued", "fixed_charge_coverage_ratio"], 4),
+    ("interest_and_tax", ["mdna"], ["interest expense", "interest income", "other income", "effective tax rate", "income tax",
+                                    "provision for income taxes"],
+     ["interest_expense", "net_interest_nonoperating", "income_tax_expense", "pretax_income", "net_income"], 3),
+    ("liquidity_and_capital", ["mdna"], ["liquidity", "capital resources", "cash", "debt", "credit facility",
+                                         "commercial paper", "repay", "borrow", "interest", "dividend", "repurchase"],
+     ["cash", "st_investments", "current_ratio", "quick_ratio", "total_debt", "net_debt", "net_debt_to_ebitda"], 4),
+    ("results_of_operations", ["mdna"], ["revenue", "net sales", "gross margin", "operating income", "increase", "decrease",
+                                         "compared", "primarily", "due to", "driven by", "margin"],
+     ["revenue", "revenue_yoy", "revenue_qoq", "revenue_cagr_3y", "gross_margin", "operating_margin", "net_margin"], 4),
+    ("segments_and_geography", ["mdna", "segments"], ["segment", "geograph", "region", "americas", "europe",
+                                                      "asia", "united states", "by product", "by category"],
+     ["revenue_by_segment", "revenue_by_region"], 4),
+]
+
+
+def html_to_lines(html):
+    """Filing HTML -> list of clean text lines (one paragraph per line); tables and XBRL header dropped."""
+    import warnings
+    from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
+    warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
+    soup = BeautifulSoup(html, "lxml")
+    for t in soup.find_all(["script", "style", "head"]):
+        t.decompose()
+    for t in soup.find_all("table"):
+        # data tables go; a short text-only table is usually a heading laid out in cells (e.g. "ITEM 7. | MD&A")
+        txt = re.sub(r"\s+", " ", t.get_text(" ")).strip()
+        if txt and len(txt) < 200 and re.match(r"(?i)(part\s+[iv]+\b|item\s*\d|note\s*\d)", txt):
+            nd = soup.new_tag("div")
+            nd.string = txt
+            t.replace_with(nd)
+        else:
+            t.decompose()
+    for t in soup.find_all(lambda x: x.name and x.name.lower() in ("ix:header", "ix:hidden")):
+        t.decompose()
+    for t in soup.find_all(lambda x: x.name in ("span", "a", "b", "i", "u", "font", "em", "strong", "sup", "sub")
+                           or (x.name and x.name.startswith("ix:"))):
+        t.unwrap()
+    soup.smooth()
+    out = []
+    for raw in soup.get_text("\n").split("\n"):
+        ln = re.sub(r"\s+", " ", raw.replace("\xa0", " ")).strip()
+        if len(ln) < 3 or re.fullmatch(r"\d{1,3}", ln) or re.fullmatch(r"(?i)table of contents|part [iv]+", ln):
+            continue
+        if re.search(r"(?i)form 10-[kq]\s*\|\s*\d+$", ln):      # running page footers
+            continue
+        out.append(ln)
+    return out
+
+
+def find_sections(lines):
+    """Item sections and the debt note. Headings repeat in the table of contents, so the longest span wins."""
+    heads = [(i, m.group(1).upper(), m.group(2).strip()) for i, l in enumerate(lines) if (m := ITEM_RE.match(l))]
+    items = {}
+    for k, (i, num, title) in enumerate(heads):
+        end = heads[k + 1][0] if k + 1 < len(heads) else len(lines)
+        if num not in items or end - i > items[num][2] - items[num][1]:
+            items[num] = (title, i, end)
+    notes = [(i, m.group(1), m.group(2).strip()) for i, l in enumerate(lines) if (m := NOTE_RE.match(l))]
+    allnotes = []
+    for k, (i, num, title) in enumerate(notes):
+        end = notes[k + 1][0] if k + 1 < len(notes) else len(lines)
+        allnotes.append((f"Note {num}. {title}", title, lines[i + 1:min(end, i + 400)]))
+    secs = {num: (f"Item {num}. {t}".strip(" ."), lines[a + 1:b]) for num, (t, a, b) in items.items()}
+    return secs, allnotes
+
+
+def pick_debt_notes(notes, k=2):
+    """Up to k debt notes with real content, in filing order, merged (corporate debt and vehicle-program debt, for example)."""
+    c = [(label, body) for label, title, body in notes if DEBT_RE.search(title) and len(body) >= 8]
+    top = sorted(sorted(c, key=lambda x: -len(x[1]))[:k], key=lambda x: [l for l, _ in c].index(x[0]))
+    if not top:
+        return None
+    return " / ".join(l for l, _ in top), [ln for _, b in top for ln in b]
+
+
+def pick_note(notes, rx):
+    """The longest note whose title matches rx (headings can also appear in an index of notes)."""
+    c = [(label, body) for label, title, body in notes if rx.search(title)]
+    return max(c, key=lambda x: len(x[1])) if c else None
+
+
+def _cut(p):
+    if len(p) <= PARA_MAX:
+        return p
+    cut = max(p.rfind(". ", 0, PARA_MAX), p.rfind("; ", 0, PARA_MAX))
+    return (p[:cut + 1] if cut > 200 else p[:PARA_MAX].rsplit(" ", 1)[0]) + " [...]"
+
+
+# Subheadings that usually sit above the paragraphs a topic needs (MD&A and notes are organised this way)
+HEADS = {
+    "results_of_operations": r"results of operations|compared to|compared with|net sales|^sales$|^revenues?$|^net revenues?",
+    "operating_costs": r"operating expenses|gross (profit|margin)|cost of|selling, general|^sg&a|expenses",
+    "segments_and_geography": r"segment|americas|international|geograph|region",
+    "customers_and_seasonality": r"season|concentration",
+    "liquidity_and_capital": r"liquidity|capital resources|financial condition|capital expenditures|^overview$",
+    "cash_flows": r"cash flows?|operating activities|investing activities|financing activities",
+    "debt_note": r"^debt|long-term (corporate )?debt|borrowing|financing arrangements|credit (facilit|agreement)|notes",
+    "covenants": r"covenant|debt and financing|financing arrangements",
+    "interest_and_tax": r"interest and other|interest expense|income taxes?|provision for income|other income",
+    "market_risk": r"interest rate|foreign (currency|exchange)|market risk|commodity",
+}
+RUNIN_RE = re.compile(r"^([A-Z][A-Za-z,&\u2019' /\-]{2,60})\.\s")
+
+
+def _is_heading(l):
+    if len(l) > 90 or len(l) < 3 or l[-1] in ".:;,":
+        return False
+    if l[0] in "(\u2014_-" or l.lower().startswith(("note:", "table", "(1)")):
+        return False
+    letters = [c for c in l if c.isalpha()]
+    if len(letters) < 3 or sum(c.isdigit() for c in l) > 0.2 * len(l):
+        return False
+    return l.isupper() or (l[0].isupper() and len(l.split()) <= 9)
+
+
+def headings_for(lines):
+    """Heading above each line: the nearest standalone subheading, or a run-in one ('Net Sales. Net sales for ...')."""
+    cur, out, crit = "", [], False
+    for l in lines:
+        if _is_heading(l):
+            crit = crit or l.upper().startswith("CRITICAL ACCOUNTING")   # accounting-policy text, not results
+            cur = "" if crit else l
+            out.append(cur)
+            continue
+        m = RUNIN_RE.match(l)
+        out.append(m.group(1) if m and len(m.group(1).split()) <= 7 else cur)
+    return out
+
+
+def pick_paragraphs(lines, keywords, n, head_rx=None):
+    heads = headings_for(lines)
+    hre = re.compile(head_rx, re.I) if head_rx else None
+    scored = []
+    for i, p in enumerate(lines):
+        if len(p) < 80 or "forward-looking" in p.lower() or p.endswith(":") or re.match(r"\(\w{1,2}\)", p) \
+                or (len(p) < 300 and re.search(r"\b(refer to|for additional information|see (part|item|note))", p, re.I)):
+            continue        # table lead-ins (the table is dropped) and footnote markers
+        low = p.lower()
+        hit = [k for k in keywords if k in low]
+        in_head = bool(hre and hre.search(heads[i]))
+        if not hit and not in_head:
+            continue
+        sc = 2 * len(hit) + sum(low.count(k) for k in hit) + (1 if re.search(r"[$%]", p) else 0) + (6 if in_head else 0)
+        scored.append((sc, i, p))
+    best = sorted(scored, key=lambda x: (-x[0], x[1]))[:n]
+    return [p for _, _, p in sorted(best, key=lambda x: x[1])]
+
+
+def extract_excerpts(html, form, period_end, url, used=None, budget=TEXT_BUDGET):
+    """Excerpt entries for one filing. `used` is the set of paragraphs already sent (no repeats)."""
+    used = set() if used is None else used
+    secs, notes = find_sections(html_to_lines(html))
+    k = form.startswith("10-K")
+    where = {"mdna": secs.get("7" if k else "2"), "mrisk": secs.get("7A" if k else "3"),
+             "business": secs.get("1") if k else None, "risks": secs.get("1A") if k else None,
+             "debt": pick_debt_notes(notes), "segments": pick_note(notes, SEG_RE),
+             "concentration": pick_note(notes, CONC_RE)}
+    out = []
+    for tid, places, kws, supports, n in TOPICS:
+        paras, labels = [], []
+        for pl in places:
+            if where.get(pl):
+                got = [p for p in pick_paragraphs(where[pl][1], kws, n, HEADS.get(tid)) if p not in used and p not in paras]
+                if got:
+                    labels.append(where[pl][0])     # list only the sections that contributed
+                    paras += got
+        if not paras:
+            continue
+        text, kept = "", []
+        for p in paras[:n]:
+            p = _cut(p)
+            if len(text) + len(p) + 2 > EXCERPT_MAX or len(text) + len(p) > budget:
+                break
+            text += ("\n\n" if text else "") + p
+            kept.append(p)
+        if not text:
+            continue
+        used.update(paras[:len(kept)])
+        budget -= len(text)
+        out.append({"id": f"{tid}_{form.lower()}", "topic": tid, "supports": supports, "form": form,
+                    "period_end": period_end, "section": " / ".join(dict.fromkeys(labels)), "filing": url, "text": text})
+    return out
+
+
+def collect_filing_text(company):
+    """Latest 10-K, plus the latest 10-Q if it is newer, fetched from EDGAR and reduced to excerpts."""
+    H = {"User-Agent": os.getenv("SEC_USER_AGENT", "")}
+    cik = company["cik"]
+    rec = get_json(f"https://data.sec.gov/submissions/CIK{cik}.json", headers=H)["filings"]["recent"]
+    rows = [dict(zip(rec, v)) for v in zip(*rec.values())]
+    pick_ = {}
+    for r in sorted(rows, key=lambda r: r["filingDate"], reverse=True):
+        if r["form"] in ("10-K", "10-Q") and r["form"] not in pick_ and r.get("primaryDocument"):
+            pick_[r["form"]] = r
+    if "10-K" in pick_ and "10-Q" in pick_ and pick_["10-Q"]["filingDate"] < pick_["10-K"]["filingDate"]:
+        del pick_["10-Q"]
+    used, out, budget = set(), [], TEXT_BUDGET
+    for form in ("10-Q", "10-K"):             # current period first, so its paragraphs are kept in a tie
+        r = pick_.get(form)
+        if not r:
+            continue
+        time.sleep(0.2)
+        url = f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{r['accessionNumber'].replace('-', '')}/{r['primaryDocument']}"
+        resp = requests.get(url, headers=H, timeout=60)
+        resp.raise_for_status()
+        ex = extract_excerpts(resp.text, form, r.get("reportDate") or r["filingDate"], url, used, budget)
+        budget -= sum(len(e["text"]) for e in ex)
+        out += ex
+    return sorted(out, key=lambda e: (e["topic"], e["form"]))
+
+
+def write_json(doc, path):
+    one = lambda o: json.dumps(o, separators=(", ", ": "))
+    ft = doc["filing_text"]
+    L = ["{", f'  "company": {one(doc["company"])},', '  "filing_text": [']
+    L += ["    " + one(e) + ("," if i < len(ft) - 1 else "") for i, e in enumerate(ft)]
+    L += ["  ]", "}"]
+    Path(path).write_text("\n".join(L) + "\n")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description="Pull filing text excerpts from SEC EDGAR and write them as JSON")
+    ap.add_argument("ticker", nargs="?", default="AAPL")
+    ap.add_argument("--out", metavar="PATH", help="output path (default context_<TICKER>.json)")
+    a = ap.parse_args()
+    ticker = a.ticker.upper()
+    if not os.getenv("SEC_USER_AGENT"):
+        sys.exit("SEC_USER_AGENT is not set (EDGAR requires it). Put it in .env, e.g. SEC_USER_AGENT=Your Name you@email.com")
+    path = a.out or f"context_{ticker}.json"
+    try:
+        company = lookup_company(ticker, {"User-Agent": os.environ["SEC_USER_AGENT"]})
+        ft = collect_filing_text(company)
+    except Exception as e:
+        sys.exit(f"filing text NOT written: {type(e).__name__}: {str(e)[:200]}")
+    write_json({"company": company, "filing_text": ft}, path)
+    print(f"{company['name']} ({ticker}): {len(ft)} excerpts "
+          f"({', '.join(sorted({e['topic'] for e in ft})) or 'none'}) -> {path}")
