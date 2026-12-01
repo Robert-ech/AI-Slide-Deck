@@ -307,8 +307,10 @@ export default function Workbench() {
 
   async function printMemo() {
     const pages = Array.from(document.querySelectorAll<HTMLElement>("#print-memo .dossier-page"));
-    if (pages.length !== 2) {
-      setError("The memo preview must contain exactly two pages before printing.");
+    // Local integration: memos built from the metrics engine add page 3 "Credit detail".
+    const expectedPages = memo?.engine ? 3 : 2;
+    if (pages.length !== expectedPages) {
+      setError(`The memo preview must contain exactly ${expectedPages === 3 ? "three" : "two"} pages before printing.`);
       return;
     }
     await document.fonts.ready;
@@ -324,7 +326,7 @@ export default function Workbench() {
     });
     measure.remove();
     if (overflowing) {
-      setError("This draft exceeds two letter pages. Shorten the narrative or source register, save the draft, then try printing again.");
+      setError(`This draft exceeds ${expectedPages === 3 ? "three" : "two"} letter pages. Shorten the narrative or source register, save the draft, then try printing again.`);
       return;
     }
     setError(null);

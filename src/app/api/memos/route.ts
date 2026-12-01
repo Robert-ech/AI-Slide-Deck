@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { buildFinancials } from "@/lib/financials";
+// Local integration: Daksh's metrics engine (via the pipeline bundle) replaces buildFinancials() here.
+// Vidit's calculator stays in src/lib/financials.ts for his tests and the fixed pilot previews.
+import { bundleToMemoParts, getEngineBundle } from "@/lib/engine-bundle";
 import { listMemos, saveMemo } from "@/lib/db";
 import { generateInsights } from "@/lib/insights";
 import { normalizePublicSources } from "@/lib/research";
-import { getSecBundle } from "@/lib/sec";
 import type { Memo } from "@/lib/types";
 import { guardLocalMutation } from "@/lib/local-request";
 
@@ -20,6 +21,8 @@ const SourceInput = z.object({
 const RequestSchema = z.object({
   ticker: z.string().trim().min(1).max(8).regex(/^[A-Za-z.-]+$/),
   publicSources: z.array(SourceInput).max(8).default([]),
+  /** Re-run the data pipeline even when a bundle already exists. */
+  refresh: z.boolean().default(false),
 });
 
 export async function GET() {
@@ -31,18 +34,15 @@ export async function POST(request: NextRequest) {
   if (blocked) return blocked;
   try {
     const input = RequestSchema.parse(await request.json());
-    const bundle = await getSecBundle(input.ticker);
-    const financials = buildFinancials(bundle.company.cik, bundle.facts, bundle.submissions);
+    const bundle = await getEngineBundle(input.ticker, { refresh: input.refresh });
+    const financials = bundleToMemoParts(bundle);
     const publicSources = normalizePublicSources(input.publicSources);
     const sources = [...financials.sources, ...publicSources];
     const factSource = new Map(financials.facts.map((fact) => [fact.id, fact.sourceId]));
     const generated = await generateInsights(financials.metrics, sources, financials.annualTrends, factSource);
     const memo: Memo = {
       id: crypto.randomUUID(),
-      company: {
-        ...bundle.company,
-        description: bundle.submissions.sicDescription || undefined,
-      },
+      company: financials.company,
       generatedAt: new Date().toISOString(),
       periodLabel: financials.periodLabel,
       facts: financials.facts,
@@ -51,6 +51,8 @@ export async function POST(request: NextRequest) {
       quarterlyTrends: financials.quarterlyTrends,
       insights: generated.insights,
       sources,
+      ...(financials.debtMaturities ? { debtMaturities: financials.debtMaturities } : {}),
+      engine: financials.engine,
       warnings: [...financials.warnings, ...(generated.warning ? [generated.warning] : [])],
       generationMode: generated.mode,
       reviewStatus: "draft",

@@ -1,0 +1,16 @@
+[project]
+name = "memo_metrics"
+version = "0.1.0"
+description = "Credit memo metrics engine: raw SEC JSON -> traceable memo metrics"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = ["memo_metrics", "memo_metrics.metrics"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
