@@ -69,7 +69,7 @@ export default function EngineCreditDetail({ memo }: { memo: Memo }) {
         <tr className="engine-group"><td colSpan={engine.columns.length + 1}>{group}</td></tr>
         {engine.table.filter((row) => row.group === group).map((row) => <tr key={row.key}>
           <th scope="row">{row.label}{row.key === "fccr" && <small> vs 1.20× ref.</small>}</th>
-          {row.cells.map((cell) => <td key={cell.period} className={cell.status === "estimated" ? "engine-estimated" : cell.status !== "ok" && cell.status !== "estimated" ? "engine-na" : ""}
+          {row.cells.map((cell) => <td key={cell.period} className={cell.status === "estimated" ? "engine-estimated" : cell.status !== "ok" ? "engine-na" : ""}
             title={[cell.formula, cell.reason, cell.flags.join(", ").replace(/_/g, " ")].filter(Boolean).join(" · ")}>
             {formatCell(cell, row.key)}{cell.sourceIds.length > 0 && <Cite ids={cell.sourceIds} sources={memo.sources} />}
           </td>)}
