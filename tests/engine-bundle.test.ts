@@ -2,7 +2,7 @@
 // metrics.json fixtures are real engine output for six companies (SEC pulls dated Nov 2026).
 // The context.py / reputation.py objects below are SYNTHETIC test inputs that only exercise the mapping.
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -161,4 +161,47 @@ test("check details show dollars, not raw integers", async () => {
   const { humanizeDetail } = await import("../src/lib/engine-format");
   assert.equal(humanizeDetail("maturities 8177000000 vs total funded debt 6584000000.0"), "maturities $8.18B vs total funded debt $6.58B");
   assert.equal(humanizeDetail("quarters 73828000 vs annual 0"), "quarters $73.8M vs annual 0");
+});
+
+test("malformed or partial bundle files never crash the memo (review findings)", () => {
+  const dir = bundleDir();
+  try {
+    const metricsPath = path.join(dir, "BBWI", "metrics.json");
+    const m = JSON.parse(readFileSync(metricsPath, "utf8"));
+    delete m.series; delete m.checks;
+    m.metrics.revenue.FY2025.sources = undefined; m.metrics.revenue.FY2025.flags = undefined; m.metrics.revenue.FY2025.formula = null;
+    writeFileSync(metricsPath, JSON.stringify(m));
+    writeFileSync(path.join(dir, "BBWI", "context.json"), JSON.stringify({ company: {}, filing_text: [{ id: "x", text: "SYNTHETIC", supports: null }, null, { id: "y" }] }));
+    writeFileSync(path.join(dir, "BBWI", "reputation.json"), JSON.stringify({ reputation_flag: null, headlines: [null, { title: "SYNTHETIC", url: "https://news.example.com" }], reputation_summary: null }));
+    writeFileSync(path.join(dir, "BBWI", "cross_check.json"), JSON.stringify({ tolerance: 0.02 }));
+    writeFileSync(path.join(dir, "BBWI", "manifest.json"), JSON.stringify({ ticker: "BBWI", steps: { context: null, pull: { ok: true } } }));
+    const parts = bundleToMemoParts(loadBundle("BBWI", dir)!);
+    assert.equal(parts.metrics.find((x) => x.id === "revenue")!.value, 7291000000);
+    assert.equal(parts.engine.excerptCount, 1);
+    assert.equal(parts.engine.reputation!.headlines.length, 1);
+    assert.equal(parts.engine.debtComposition.length, 0);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("cross-check warns only on real differences; not-meaningful stays unavailable", () => {
+  const dir = bundleDir();
+  try {
+    writeFileSync(path.join(dir, "BBWI", "cross_check.json"), JSON.stringify({ tolerance: 0.02, rows: [
+      { metric: "revenue", period_end: "2026-01-31", engine: 1, source_check: 1, diff_pct: 0, flag: "ok" },
+      { metric: "cash", period_end: "2026-01-31", engine: 100, source_check: 90, diff_pct: 0.1, flag: "diff" },
+    ] }));
+    const metricsPath = path.join(dir, "BBWI", "metrics.json");
+    const m = JSON.parse(readFileSync(metricsPath, "utf8"));
+    m.metrics.gross_leverage.FY2025 = { ...m.metrics.gross_leverage.FY2025, value: null, status: "not_meaningful", reason: "ebitda <= 0" };
+    writeFileSync(metricsPath, JSON.stringify(m));
+    const parts = bundleToMemoParts(loadBundle("BBWI", dir)!);
+    const cc = parts.warnings.filter((w) => w.startsWith("Cross-check"));
+    assert.equal(cc.length, 1);
+    assert.match(cc[0], /cash .* 10\.0%/);
+    const lev = parts.metrics.find((x) => x.id === "leverage")!;
+    assert.equal(lev.status, "unavailable");
+    assert.equal(lev.unavailableReason, "ebitda <= 0");
+    assert.equal(parts.engine.table.find((r) => r.key === "gross_leverage")!.cells.at(-1)!.status, "not_meaningful");
+    assert.ok(parts.annualTrends.every((p) => p.grossProfit !== null), "gross profit comes through from inputs.gross");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

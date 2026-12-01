@@ -26,6 +26,7 @@ tsconfig.tsbuildinfo
 !engine/**/*.json
 !pipeline/**/*.json
 !calculations/**/*.json
+!public/**/*.json
 # Python caches (engine/, pipeline/)
 __pycache__/
 .pytest_cache/

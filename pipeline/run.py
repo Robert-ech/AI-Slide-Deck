@@ -25,6 +25,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -164,11 +165,11 @@ def run_cmd(cmd: list[str], cwd: Path, env: dict[str, str], timeout: float) -> S
         out = (e.stdout or "") if isinstance(e.stdout, str) else (e.stdout or b"").decode("utf-8", "replace")
         err = (e.stderr or "") if isinstance(e.stderr, str) else (e.stderr or b"").decode("utf-8", "replace")
         return StepResult.make(False, time.monotonic() - t0, f"timed out after {timeout:g}s",
-                               redact(_tail(out + "\n" + err), env))
+                               _tail(redact(out + "\n" + err, env)))
     except OSError as e:
         return StepResult.make(False, time.monotonic() - t0, f"could not start: {e}")
     combined = (p.stdout or "") + ("\n" + p.stderr if p.stderr else "")
-    output = redact(_tail(combined), env)
+    output = _tail(redact(combined, env))   # mask first: a key cut by the trim would no longer match
     if p.returncode != 0:
         msg = _last_line(p.stderr) or _last_line(p.stdout) or ""
         return StepResult.make(False, time.monotonic() - t0,
@@ -468,7 +469,28 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return a
 
 
+def _on_sigterm(signum, frame):
+    """The app's timeout sends SIGTERM. Raise so subprocess.run kills the running step and build_bundle's
+    finally removes the temp build folder (Python's default SIGTERM exits without cleanup)."""
+    raise SystemExit(128 + signum)
+
+
+def clean_stale(bundles_dir: Path, max_age_s: float = 3600) -> None:
+    """Remove <T>.tmp.* / <T>.old.* folders left by a run that was killed (older than max_age_s)."""
+    if not bundles_dir.is_dir():
+        return
+    now = time.time()
+    for d in bundles_dir.iterdir():
+        if d.is_dir() and (".tmp." in d.name or ".old." in d.name):
+            try:
+                if now - d.stat().st_mtime > max_age_s:
+                    shutil.rmtree(d, ignore_errors=True)
+            except OSError:
+                pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    signal.signal(signal.SIGTERM, _on_sigterm)
     a = parse_args(argv)
     env = load_env()
     env.setdefault("PYTHONUNBUFFERED", "1")
@@ -477,6 +499,7 @@ def main(argv: list[str] | None = None) -> int:
         print("warning: SEC_USER_AGENT is not set (.env.local / .env / environment); SEC requests may be refused",
               file=sys.stderr)
     bundles = Path(a.bundles_dir).expanduser().resolve()
+    clean_stale(bundles)
     log = (lambda *_: None) if a.quiet else (lambda s: print(s, flush=True))
     all_ok = True
     for t in a.tickers:

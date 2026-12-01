@@ -1,7 +1,8 @@
 // Types for the local integration: Daksh's metrics engine bundle and what the memo shows from it.
 // See docs/INTEGRATION.md. No imports, so src/lib/types.ts can reference these without cycles.
 
-export type EngineStatus = "ok" | "estimated" | "unavailable";
+/** Engine result.py statuses. not_meaningful: bad denominator (e.g. EBITDA <= 0); not_applicable: e.g. financial companies. */
+export type EngineStatus = "ok" | "estimated" | "unavailable" | "not_meaningful" | "not_applicable";
 
 export type EngineMetricValue = {
   value: number | null;
@@ -66,7 +67,9 @@ export type BundleManifest = { ticker: string; created_at: string; steps: Record
 
 export type CrossCheckFile = {
   tolerance: number;
-  rows: { metric: string; period_end: string; engine: number | null; source_check: number | null; diff_pct: number | null; flag: boolean }[];
+  flagged?: number;
+  rows: { metric: string; period?: string; period_end: string; engine: number | null; source_check: number | null; diff_pct: number | null;
+    flag: "ok" | "diff" | "missing_engine" | "missing_source_check" }[];
 };
 
 // ---- what the memo carries (Memo.engine)

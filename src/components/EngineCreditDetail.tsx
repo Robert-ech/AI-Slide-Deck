@@ -15,7 +15,9 @@ function money(value: number): string {
   return `${sign}$${Math.round(v).toLocaleString()}`;
 }
 
-export function formatCell(cell: Pick<CreditCell, "value" | "unit">, key = ""): string {
+export function formatCell(cell: Pick<CreditCell, "value" | "unit"> & { status?: CreditCell["status"] }, key = ""): string {
+  if (cell.status === "not_meaningful") return "n.m.";
+  if (cell.status === "not_applicable") return "n/a";
   if (cell.value === null || !Number.isFinite(cell.value)) return "N/A";
   if (cell.unit === "USD") return money(cell.value);
   if (cell.unit === "percent") return key.endsWith("_bp") ? `${cell.value >= 0 ? "+" : ""}${cell.value.toFixed(1)} pp` : `${cell.value.toFixed(1)}%`;
@@ -60,14 +62,14 @@ export default function EngineCreditDetail({ memo }: { memo: Memo }) {
   const rep = engine.reputation;
 
   return <>
-    <div className="dossier-section-title"><span>07 / CREDIT DETAIL · 10-K FISCAL YEARS</span><p>Daksh&apos;s metrics engine · amber = estimated · N/A = not reported</p></div>
+    <div className="dossier-section-title"><span>07 / CREDIT DETAIL · 10-K FISCAL YEARS</span><p>Daksh&apos;s metrics engine · amber = estimated · N/A = not reported · n.m. = not meaningful</p></div>
     <table className="engine-table">
       <thead><tr><th />{engine.columns.map((p) => <th key={p} title={engine.labels[p]}>{short(p)}</th>)}</tr></thead>
       {groups.map((group) => <tbody key={group}>
         <tr className="engine-group"><td colSpan={engine.columns.length + 1}>{group}</td></tr>
         {engine.table.filter((row) => row.group === group).map((row) => <tr key={row.key}>
           <th scope="row">{row.label}{row.key === "fccr" && <small> vs 1.20× ref.</small>}</th>
-          {row.cells.map((cell) => <td key={cell.period} className={cell.status === "estimated" ? "engine-estimated" : cell.status === "unavailable" ? "engine-na" : ""}
+          {row.cells.map((cell) => <td key={cell.period} className={cell.status === "estimated" ? "engine-estimated" : cell.status !== "ok" && cell.status !== "estimated" ? "engine-na" : ""}
             title={[cell.formula, cell.reason, cell.flags.join(", ").replace(/_/g, " ")].filter(Boolean).join(" · ")}>
             {formatCell(cell, row.key)}{cell.sourceIds.length > 0 && <Cite ids={cell.sourceIds} sources={memo.sources} />}
           </td>)}

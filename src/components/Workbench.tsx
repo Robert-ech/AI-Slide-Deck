@@ -149,7 +149,8 @@ export default function Workbench() {
       const response = await fetch("/api/import/sec", { method: "POST", body: form });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "SEC import failed.");
-      setNotice(`Official SEC JSON imported for ${result.ticker}. You can now generate a live memo from the local files.`);
+      // Local integration: memos are built from the metrics pipeline, which pulls from SEC itself.
+      setNotice(`Official SEC JSON imported for ${result.ticker}. Note: memos in this build use the metrics pipeline (python3 pipeline/run.py ${result.ticker}), not these files.`);
       setFactsFile(null); setSubmissionsFile(null);
     } catch (caught) { setError(caught instanceof Error ? caught.message : "SEC import failed."); }
     finally { setBusy(null); }

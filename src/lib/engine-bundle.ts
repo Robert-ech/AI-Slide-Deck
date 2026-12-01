@@ -4,7 +4,7 @@ import { execFile } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type {
-  BundleManifest, ContextFile, CreditCell, CreditRow, CrossCheckFile, EngineMemoExtras, EngineMetricsFile,
+  BundleManifest, ContextFile, CreditCell, CreditRow, CrossCheckFile, EngineDebtSegment, EngineMemoExtras, EngineMetricsFile,
   EngineMetricValue, ReputationFile,
 } from "./engine-types";
 import { humanizeDetail } from "./engine-format";
@@ -48,12 +48,80 @@ export function loadBundle(ticker: string, dir = bundlesDir()): EngineBundle | n
   const optional = <T>(name: string): T | null => {
     try { return readJson<T>(path.join(bundleDir, name)); } catch { return null; }
   };
-  return {
+  return normalizeBundle({
     ticker: t, dir: bundleDir, metrics,
     manifest: optional<BundleManifest>("manifest.json"),
     context: optional<ContextFile>("context.json"),
     reputation: optional<ReputationFile>("reputation.json"),
     crossCheck: optional<CrossCheckFile>("cross_check.json"),
+  });
+}
+
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
+const arr = <T>(x: unknown): T[] => (Array.isArray(x) ? x.filter((v) => v !== null && v !== undefined) as T[] : []);
+const str = (x: unknown): string => (typeof x === "string" ? x : x === null || x === undefined ? "" : String(x));
+
+/**
+ * Fill defaults so partial or older files never crash the memo: a malformed optional file is dropped
+ * (that section is then reported missing), and missing fields inside the engine output get empty values.
+ */
+export function normalizeBundle(b: EngineBundle): EngineBundle {
+  const m = b.metrics;
+  const metrics: EngineMetricsFile["metrics"] = {};
+  for (const [name, byPeriod] of Object.entries(isObj(m.metrics) ? m.metrics : {})) {
+    if (!isObj(byPeriod)) continue;
+    metrics[name] = {};
+    for (const [period, raw] of Object.entries(byPeriod)) {
+      if (!isObj(raw)) continue;
+      const v = raw as Partial<EngineMetricValue>;
+      metrics[name][period] = {
+        value: typeof v.value === "number" && Number.isFinite(v.value) ? v.value : null,
+        unit: str(v.unit) || "usd", status: (str(v.status) || "unavailable") as EngineMetricValue["status"],
+        formula: str(v.formula), inputs: isObj(v.inputs) ? v.inputs : {}, sources: arr<string>(v.sources).map(str),
+        flags: arr<string>(v.flags).map(str), reason: v.reason === null || v.reason === undefined ? null : str(v.reason),
+      };
+    }
+  }
+  const series = isObj(m.series) ? m.series : {};
+  const normSeries: EngineMetricsFile["series"] = {};
+  for (const key of ["annual_revenue", "margin_trend", "leverage_by_year", "maturities", "working_capital_days", "debt_composition"] as const) {
+    (normSeries as Record<string, unknown>)[key] = arr<Record<string, unknown>>(series[key]).filter(isObj);
+  }
+  normSeries.debt_composition = (normSeries.debt_composition ?? []).map((y) => ({
+    ...y, label: str(y.label), status: str(y.status), reason: y.reason ? str(y.reason) : null,
+    segments: arr<Record<string, unknown>>(y.segments).filter(isObj)
+      .map((s) => ({ ...s, instruments: arr<Record<string, unknown>>(s.instruments).filter(isObj) })) as unknown as EngineDebtSegment[],
+  }));
+  const context = b.context && Array.isArray(b.context.filing_text)
+    ? { ...b.context, filing_text: b.context.filing_text.filter(isObj).map((e) => ({
+        ...e, id: str(e.id), topic: str(e.topic), supports: arr<string>(e.supports).map(str), form: str(e.form),
+        period_end: str(e.period_end), section: str(e.section), filing: str(e.filing), text: str(e.text),
+      })).filter((e) => e.id && e.text) }
+    : null;
+  const reputation = b.reputation && isObj(b.reputation)
+    ? {
+        reputation_flag: isObj(b.reputation.reputation_flag) ? b.reputation.reputation_flag : { unit: "label", period: "90d", value: null, link: "" },
+        headlines: arr<ReputationFile["headlines"][number]>(b.reputation.headlines).filter(isObj)
+          .map((h) => ({ date: str(h.date), tag: str(h.tag), title: str(h.title), url: str(h.url) })).filter((h) => h.title && h.url),
+        reputation_summary: isObj(b.reputation.reputation_summary) ? b.reputation.reputation_summary : { text: "", as_of: "" },
+      } as ReputationFile
+    : null;
+  if (reputation && !["Low", "Medium", "High"].includes(reputation.reputation_flag.value ?? "")) reputation.reputation_flag.value = null;
+  const crossCheck = b.crossCheck && Array.isArray(b.crossCheck.rows) ? { ...b.crossCheck, rows: b.crossCheck.rows.filter(isObj) } : null;
+  const manifest = b.manifest && isObj(b.manifest)
+    ? { ...b.manifest, created_at: str(b.manifest.created_at),
+        steps: Object.fromEntries(Object.entries(isObj(b.manifest.steps) ? b.manifest.steps : {}).filter(([, s]) => isObj(s))) as BundleManifest["steps"] }
+    : null;
+  return {
+    ...b, manifest, context, reputation, crossCheck,
+    metrics: {
+      ...m, metrics, series: normSeries,
+      sources: arr<Record<string, unknown>>(m.sources).filter(isObj).map((s) => ({ id: str(s.id), form: str(s.form), filed: str(s.filed), url: str(s.url), period: str(s.period) || undefined })),
+      checks: arr<Record<string, unknown>>(m.checks).filter(isObj).map((c) => ({ name: str(c.name), period: str(c.period), passed: c.passed === true, detail: str(c.detail) })),
+      periods: { headline: str(m.periods?.headline), columns: arr<string>(m.periods?.columns).map(str),
+        labels: isObj(m.periods?.labels) ? m.periods.labels as Record<string, string> : {} },
+      company: isObj(m.company) ? m.company : { ticker: b.ticker, name: b.ticker, cik: "" },
+    },
   };
 }
 
@@ -64,7 +132,8 @@ export function runPipeline(ticker: string, root = process.cwd()): Promise<strin
   const python = process.env.PYTHON_BIN || "python3";
   const script = path.join(root, "pipeline", "run.py");
   const args = [script, t, ...(process.env.ENGINE_BUNDLES_DIR ? ["--bundles-dir", bundlesDir(root)] : [])];
-  const timeout = Number(process.env.PIPELINE_TIMEOUT_MS || 15 * 60 * 1000);
+  // run.py: 5 steps x 300 s each at most; leave headroom so a slow but healthy run is not killed.
+  const timeout = Number(process.env.PIPELINE_TIMEOUT_MS || 30 * 60 * 1000);
   return new Promise((resolve, reject) => {
     execFile(python, args, { cwd: root, timeout, maxBuffer: 8 * 1024 * 1024 }, (error, stdout, stderr) => {
       if (error) {
@@ -86,7 +155,7 @@ export async function getEngineBundle(ticker: string, options: { refresh?: boole
     }
     await runPipeline(ticker, root);
     bundle = loadBundle(ticker, dir);
-    if (!bundle) throw new Error(`The pipeline ran but wrote no metrics.json for ${ticker.toUpperCase()}. See data/bundles/${ticker.toUpperCase()}/manifest.json.`);
+    if (!bundle) throw new Error(`The pipeline ran but wrote no metrics.json for ${ticker.toUpperCase()}. See data/bundles/${ticker.toUpperCase()}.failed.json.`);
   }
   return bundle;
 }
@@ -143,7 +212,8 @@ export const SUPPORTS_TO_ENGINE: Record<string, string | null> = {
   sga: "operating_margin", da: "ebitda", ebitda: "ebitda", ebitda_margin: "ebitda_margin", gross_margin: "gross_margin",
   operating_margin: "operating_margin", cfo: "cfo", capex: "capex", dividends: "distributions", buybacks: "distributions",
   debt_repaid: "total_funded_debt", debt_issued: "total_funded_debt", net_interest_nonoperating: "interest_coverage",
-  income_tax_expense: "fccr", pretax_income: "net_margin", net_income: "net_margin", cash: "cash", st_investments: "net_debt",
+  income_tax_expense: null,   // FCCR deducts taxes only if Ashley says so (engine config fccr_deduct_taxes, now off)
+  pretax_income: "net_margin", net_income: "net_margin", cash: "cash", st_investments: "net_debt",
   current_ratio: "current_ratio", quick_ratio: "quick_ratio", total_debt: "total_funded_debt", net_debt: "net_debt",
   revenue: "revenue", revenue_yoy: "revenue_yoy", revenue_qoq: "latest_quarter_revenue", revenue_cagr_3y: "revenue_cagr_3y",
   net_margin: "net_margin", revenue_by_segment: "revenue", revenue_by_region: "revenue",
@@ -173,7 +243,8 @@ function displayValue(v: EngineMetricValue): number | null {
 }
 
 function appStatus(v: EngineMetricValue): Metric["status"] {
-  if (v.status === "unavailable" || v.value === null) return "unavailable";
+  if (v.status !== "ok" && v.status !== "estimated") return "unavailable";   // unavailable, not_meaningful, not_applicable
+  if (v.value === null) return "unavailable";
   if (v.status === "estimated") return "estimated";
   return v.formula.startsWith("reported") ? "reported" : "calculated";
 }
@@ -202,7 +273,8 @@ export type MemoParts = {
   engine: EngineMemoExtras;
 };
 
-export function bundleToMemoParts(bundle: EngineBundle): MemoParts {
+export function bundleToMemoParts(input: EngineBundle): MemoParts {
+  const bundle = normalizeBundle(input);   // idempotent; also covers callers that build a bundle by hand
   const m = bundle.metrics;
   const ticker = bundle.ticker;
   const headline = m.periods.headline;
@@ -278,7 +350,7 @@ export function bundleToMemoParts(bundle: EngineBundle): MemoParts {
       formula: readableFormula(v.formula),
       inputFactIds: idsFor(name, period),
       status,
-      ...(status === "unavailable" ? { unavailableReason: v.reason ?? "Not reported in the 10-K." } : {}),
+      ...(status === "unavailable" ? { unavailableReason: v.reason ?? (v.status === "not_meaningful" ? "Not meaningful." : "Not reported in the 10-K.") } : {}),
       ...(v.flags.length ? { note: v.flags.join(", ").replace(/_/g, " ") } : {}),
     };
     metrics.push(metric);
@@ -298,9 +370,10 @@ export function bundleToMemoParts(bundle: EngineBundle): MemoParts {
       period: label, end: periodEnd.get(label) ?? "",
       revenue: rev[label]?.value ?? null, ebitda: e,
       revenueYoY: yoy === null ? null : yoy * 100,
-      ebitdaYoY: e !== null && ePrior !== null && ePrior !== 0 ? (e / ePrior - 1) * 100 : null,
+      // Same rule as the engine: growth is not meaningful when the prior year is zero or negative.
+      ebitdaYoY: e !== null && ePrior !== null && ePrior > 0 ? (e / ePrior - 1) * 100 : null,
       revenueFactIds: idsFor("revenue", label), ebitdaFactIds: idsFor("ebitda", label),
-      grossProfit: typeof gm[label]?.inputs?.gross_profit === "number" ? gm[label].inputs.gross_profit as number : null,
+      grossProfit: typeof gm[label]?.inputs?.gross === "number" ? gm[label].inputs.gross as number : null,
       grossMargin: margin === null ? null : margin * 100,
       grossMarginBase: rev[label]?.value ?? null,
       grossProfitFactIds: idsFor("gross_margin", label),
@@ -365,7 +438,8 @@ export function bundleToMemoParts(bundle: EngineBundle): MemoParts {
     }
     const headlines = (r.headlines ?? []).map((h, index) => {
       const id = `news:${ticker}:${index + 1}`;
-      const src: Source = { id, title: h.title, url: h.url, kind: "public-news", access: "public", provenance: "publisher",
+      // "team1" = the data team's evidence (Dom), so Vidit's source-review toggle and PATCH route accept it.
+      const src: Source = { id, title: h.title, url: h.url, kind: "public-news", access: "public", provenance: "team1",
         publishedAt: h.date, reviewed: false };
       sourceById.set(id, src);
       sources.push(src);
@@ -383,15 +457,17 @@ export function bundleToMemoParts(bundle: EngineBundle): MemoParts {
   }
 
   // ---- cross-check against Saksham's source_check.py (only when the pipeline ran it)
-  for (const row of bundle.crossCheck?.rows.filter((r) => r.flag) ?? []) {
-    warnings.push(`Cross-check: ${row.metric} at ${row.period_end} differs from source_check.py by ${row.diff_pct === null ? "n/a" : (row.diff_pct * 100).toFixed(1) + "%"}.`);
+  for (const row of bundle.crossCheck?.rows.filter((r) => r.flag && r.flag !== "ok") ?? []) {
+    warnings.push(row.flag === "diff"
+      ? `Cross-check: ${row.metric} at ${row.period_end} differs from source_check.py by ${row.diff_pct === null ? "n/a" : (row.diff_pct * 100).toFixed(1) + "%"}.`
+      : `Cross-check: ${row.metric} at ${row.period_end} is ${row.flag === "missing_engine" ? "missing from the engine" : "missing from source_check.py"}.`);
   }
 
   // ---- page 3 table and snapshot
   const cell = (name: string, period: string): CreditCell => {
     const v = m.metrics[name]?.[period];
     if (!v) return { period, value: null, unit: "USD", status: "unavailable", reason: "Not computed for this year.", flags: [], formula: "", sourceIds: [] };
-    return { period, value: v.status === "unavailable" ? null : displayValue(v), unit: displayUnit(v.unit), status: v.status,
+    return { period, value: v.status === "ok" || v.status === "estimated" ? displayValue(v) : null, unit: displayUnit(v.unit), status: v.status,
       reason: v.reason, flags: v.flags, formula: readableFormula(v.formula), sourceIds: mapSources(v.sources) };
   };
   const table: CreditRow[] = TABLE.filter(([name]) => m.metrics[name]).map(([name, group]) => ({

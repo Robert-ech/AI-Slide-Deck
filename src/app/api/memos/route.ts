@@ -37,7 +37,8 @@ export async function POST(request: NextRequest) {
     const bundle = await getEngineBundle(input.ticker, { refresh: input.refresh });
     const financials = bundleToMemoParts(bundle);
     const publicSources = normalizePublicSources(input.publicSources);
-    const sources = [...financials.sources, ...publicSources];
+    // Analyst-entered sources first, so Vidit's "Dated public evidence" block keeps showing them ahead of Dom's headlines.
+    const sources = [...publicSources, ...financials.sources];
     const factSource = new Map(financials.facts.map((fact) => [fact.id, fact.sourceId]));
     const generated = await generateInsights(financials.metrics, sources, financials.annualTrends, factSource);
     const memo: Memo = {

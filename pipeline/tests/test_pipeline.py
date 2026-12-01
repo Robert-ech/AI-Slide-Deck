@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -261,3 +262,45 @@ def test_batch_summary_six(tmp_path, capsys):
         assert "/" in r["checks"]
     with capsys.disabled():
         print("\n" + batch_test.to_markdown(rows))
+
+
+# ---- review fixes
+
+def test_secret_masked_even_when_cut_by_tail(monkeypatch):
+    key = "sk-" + "A" * 40
+    env = {"LLM_API_KEY": key}
+    noisy = ("x" * (run.OUTPUT_TAIL - 10)) + key
+    res = run.run_cmd([sys.executable, "-c", f"print({noisy!r})"], Path.cwd(), {**os.environ, **env}, 30)
+    assert key[-10:] not in res["output"]
+    assert "***" in res["output"]
+
+
+@pytest.mark.skipif(RAW is None, reason="no raw SEC fixtures")
+def test_sigterm_cleans_temp_folder(tmp_path):
+    import signal as _signal
+    import subprocess as _sp
+    slow = tmp_path / "slow.py"
+    slow.write_text("import time\ntime.sleep(60)\n")
+    code = (
+        "import sys; sys.path.insert(0, %r); import run\n"
+        "run.SCRIPTS['context'] = %r\n"
+        "sys.exit(run.main(['BBWI', '--raw', %r, '--skip-reputation', '--bundles-dir', %r, '--quiet']))\n"
+    ) % (str(Path(run.__file__).parent), str(slow), str(RAW / "BBWI.json"), str(tmp_path / "b"))
+    p = _sp.Popen([sys.executable, "-c", code])
+    deadline = time.time() + 60
+    while time.time() < deadline and not list((tmp_path / "b").glob("BBWI.tmp.*")):
+        time.sleep(0.2)
+    time.sleep(1.5)
+    p.send_signal(_signal.SIGTERM)
+    p.wait(timeout=30)
+    assert not list((tmp_path / "b").glob("BBWI.tmp.*"))
+
+
+def test_clean_stale_removes_old_temp_dirs(tmp_path):
+    old = tmp_path / "BBWI.tmp.abc"
+    old.mkdir()
+    os.utime(old, (time.time() - 7200, time.time() - 7200))
+    fresh = tmp_path / "YETI.tmp.def"
+    fresh.mkdir()
+    run.clean_stale(tmp_path)
+    assert not old.exists() and fresh.exists()
