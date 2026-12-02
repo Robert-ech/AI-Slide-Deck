@@ -39,7 +39,7 @@ function Citation({ ids, sources }: { ids: string[]; sources: Source[] }) {
 }
 
 function PageFrame({ memo, page, title, children, total = 2 }: { memo: Memo; page: 1 | 2 | 3; title: string; children: React.ReactNode; total?: number }) {
-  return <article className="dossier-page" aria-label={`Memo page ${page}: ${title}`}>
+  return <article className={`dossier-page${memo.engine ? " has-engine" : ""}`} aria-label={`Memo page ${page}: ${title}`}>
     <header className="dossier-head">
       <div className="dossier-topline"><span>FIELDNOTE <i /> COMPANY RESEARCH</span><span>DS3 CONSULTING / PRIVATE PILOT</span></div>
       <div className="dossier-head-main"><div><span className="dossier-kicker">{page === 1 ? "FINANCIAL POSITION" : page === 2 ? "BUSINESS PERSPECTIVE" : "CREDIT DETAIL"} / 0{page}</span><h2>{title}</h2><p>{memo.company.name} <span>·</span> {memo.company.ticker} <span>·</span> {memo.periodLabel}</p></div><div className="dossier-head-side"><strong>{page}<span>/0{total}</span></strong><small>{memo.reviewStatus === "reviewed" ? "REVIEWED" : "DRAFT · ANALYST REVIEW"}</small></div></div>

@@ -51,6 +51,9 @@
 .engine-headlines em{font-style:normal;font-size:7px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#567d79;margin-right:5px}
 /* screen only: the printed page is narrower than 760px and must keep the desktop layout */
 @media screen and (max-width:760px){.engine-two-up{grid-template-columns:1fr}.engine-snapshot{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Engine memos: slightly tighter source register so page 2 keeps its letter-page fit (screen, print and the print check) */
+.dossier-page.has-engine .dossier-source-section li{padding:3px 0}
+@media print{.dossier-page.has-engine .dossier-source-section li{padding:3px 0}}
 /* Vidit's print-fit check measures a hidden copy: always measure the printed (desktop) layout */
 .dossier-print-measure .engine-two-up{grid-template-columns:1fr 1fr}.dossier-print-measure .engine-snapshot{grid-template-columns:repeat(6,minmax(0,1fr))}
 .dossier-margin-line{height:60px;margin-bottom:12px}
