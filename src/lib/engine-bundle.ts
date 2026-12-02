@@ -253,6 +253,11 @@ function readableFormula(formula: string): string {
   return formula.replace(/_/g, " ").replace(/\bda\b/g, "D&A");
 }
 
+function shortSection(section: string): string {
+  const m = /^(item\s*\d+[AB]?|note\s*\d+)/i.exec(section.trim());
+  return m ? ` ${m[1]}` : "";
+}
+
 function fySortKey(label: string): string {
   const m = /^FY(\d{4})$/.exec(label);
   return m ? m[1] : label;
@@ -412,7 +417,8 @@ export function bundleToMemoParts(input: EngineBundle): MemoParts {
       if (sourceById.has(id)) continue;
       const src: Source = {
         id, url: e.filing, kind: "filing", access: "public", provenance: "sec-filing", reviewed: false,
-        title: `${ticker} ${e.form} ${e.section} excerpt: ${e.topic.replace(/_/g, " ")} (period ${e.period_end})`,
+        // Short title ("YETI 10-K Item 7 excerpt: ..."): the page-2 source register lists one line per cited excerpt.
+        title: `${ticker} ${e.form}${shortSection(e.section)} excerpt: ${e.topic.replace(/_/g, " ")} (${e.period_end})`,
         note: `Verbatim ${e.form} excerpt. Explains: ${explains.map((x) => LABELS[x] ?? x).join(", ") || "context only"}. ${e.text}`.slice(0, 4000),
       };
       sourceById.set(id, src);

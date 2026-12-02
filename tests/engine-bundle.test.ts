@@ -146,6 +146,7 @@ test("context.py excerpts and reputation.py output are mapped (synthetic inputs)
     writeFileSync(path.join(dir, "BBWI", "reputation.json"), JSON.stringify(reputation));
     const parts = bundleToMemoParts(loadBundle("BBWI", dir)!);
     const excerpt = parts.sources.find((s) => s.id === "ctx:BBWI:debt_note-1")!;
+    assert.equal(excerpt.title, "BBWI 10-K Note 10 excerpt: debt note (2026-01-31)");
     assert.match(excerpt.note!, /Explains: Total funded debt, Fixed charge coverage\./);
     assert.equal(excerpt.publishedAt, undefined, "excerpts stay out of Vidit's dated-evidence block");
     assert.equal(parts.engine.excerptCount, 1);
