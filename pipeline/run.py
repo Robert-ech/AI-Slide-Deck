@@ -298,6 +298,10 @@ def cross_check(metrics: dict, source_check, tolerance: float = CROSS_CHECK_TOLE
 
 # --------------------------------------------------------------------------- logo (FMP profile image)
 
+# Bump when the pipeline adds or changes a step; the app rebuilds bundles made by an older version.
+# 1: first integration  2: logo step + reputation retry
+PIPELINE_VERSION = 2
+
 REPUTATION_ATTEMPTS = 3
 REPUTATION_RETRY_WAIT = 3.0   # seconds
 
@@ -352,7 +356,8 @@ def build_bundle(ticker: str, *, bundles_dir: Path, env: dict[str, str], python:
     work = Path(tempfile.mkdtemp(prefix=f"{ticker}.tmp.", dir=bundles_dir))
     os.chmod(work, DIR_MODE)
     steps: dict[str, StepResult] = {}
-    manifest = {"ticker": ticker, "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    manifest = {"ticker": ticker, "pipeline_version": PIPELINE_VERSION,
+                "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "ok": False, "raw_source": None, "steps": steps}
 
     def step(name: str, res: StepResult) -> StepResult:

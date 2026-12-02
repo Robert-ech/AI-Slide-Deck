@@ -21,6 +21,8 @@ export type EngineBundle = {
   reputation: ReputationFile | null;
   crossCheck: CrossCheckFile | null;
   logo?: string | null;
+  /** Set when an out-of-date bundle could not be rebuilt and was used anyway. */
+  staleNote?: string;
 };
 
 const TICKER = /^[A-Z][A-Z.-]{0,7}$/;
@@ -160,11 +162,34 @@ export function runPipeline(ticker: string, root = process.cwd()): Promise<strin
   });
 }
 
-/** Load the bundle, running the pipeline first when it is missing or a refresh is asked for. */
+/** Must match PIPELINE_VERSION in pipeline/run.py. */
+export const PIPELINE_VERSION = 2;
+
+/** A bundle is rebuilt when an older pipeline made it, or when it is older than ENGINE_BUNDLE_MAX_AGE_HOURS (default 24). */
+export function bundleIsStale(bundle: EngineBundle, now = Date.now()): boolean {
+  const m = bundle.manifest;
+  if (!m || (m.pipeline_version ?? 1) < PIPELINE_VERSION) return true;
+  const built = Date.parse(m.created_at);
+  const maxAgeHours = Number(process.env.ENGINE_BUNDLE_MAX_AGE_HOURS || 24);
+  return !Number.isFinite(built) || now - built > maxAgeHours * 3600_000;
+}
+
+/** Load the bundle, running the pipeline first when it is missing, out of date, or a refresh is asked for. */
 export async function getEngineBundle(ticker: string, options: { refresh?: boolean; root?: string } = {}): Promise<EngineBundle> {
   const root = options.root ?? process.cwd();
   const dir = bundlesDir(root);
   let bundle = options.refresh ? null : loadBundle(ticker, dir);
+  if (bundle && process.env.ENGINE_AUTORUN !== "0" && bundleIsStale(bundle)) {
+    const previous = bundle;
+    try {
+      await runPipeline(ticker, root);
+      bundle = loadBundle(ticker, dir) ?? previous;
+    } catch (error) {
+      // Rebuild failed (offline, SEC down): keep the memo working on the existing data, and say so.
+      bundle = { ...previous, staleNote: `Data from ${previous.manifest?.created_at || "an earlier run"} was used because refreshing failed: ${error instanceof Error ? error.message.slice(0, 200) : "unknown error"}` };
+    }
+    return bundle;
+  }
   if (!bundle) {
     if (process.env.ENGINE_AUTORUN === "0") {
       throw new Error(`No engine bundle for ${ticker.toUpperCase()}. Run: python3 pipeline/run.py ${ticker.toUpperCase()}`);
@@ -518,6 +543,7 @@ export function bundleToMemoParts(input: EngineBundle): MemoParts {
   }));
 
   const failedSteps = Object.entries(bundle.manifest?.steps ?? {}).filter(([, s]) => !s.ok).map(([name]) => name);
+  if (input.staleNote) warnings.unshift(input.staleNote);
 
   return {
     company: { name: m.company.name, ticker, cik: m.company.cik, description: m.company.sic_description, kind: "public" },

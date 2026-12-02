@@ -63,7 +63,7 @@ export type ReputationFile = {
 };
 
 export type ManifestStep = { ok: boolean; seconds?: number; error?: string | null; output?: string | null };
-export type BundleManifest = { ticker: string; created_at: string; steps: Record<string, ManifestStep> };
+export type BundleManifest = { ticker: string; created_at: string; pipeline_version?: number; steps: Record<string, ManifestStep> };
 
 export type CrossCheckFile = {
   tolerance: number;

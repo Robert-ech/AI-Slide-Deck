@@ -218,3 +218,32 @@ test("logo.png from the pipeline is embedded as a data URI; no logo gives null",
     assert.deepEqual(Buffer.from(logo.split(",")[1], "base64"), png);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("bundles from an older pipeline, without a manifest, or over 24 hours old are stale", async () => {
+  const { bundleIsStale, PIPELINE_VERSION } = await import("../src/lib/engine-bundle");
+  const dir = bundleDir();
+  try {
+    const b = loadBundle("YETI", dir)!;
+    const now = Date.parse("2026-12-02T12:00:00Z");
+    assert.equal(bundleIsStale({ ...b, manifest: null }, now), true);
+    const fresh = { ticker: "YETI", created_at: "2026-12-02T10:00:00+00:00", pipeline_version: PIPELINE_VERSION, steps: {} };
+    assert.equal(bundleIsStale({ ...b, manifest: fresh }, now), false);
+    assert.equal(bundleIsStale({ ...b, manifest: { ...fresh, pipeline_version: undefined } }, now), true);
+    assert.equal(bundleIsStale({ ...b, manifest: { ...fresh, created_at: "2026-11-30T10:00:00+00:00" } }, now), true);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("a stale bundle that cannot be rebuilt is still used, with a note", async () => {
+  const dir = bundleDir();
+  const saved = { dir: process.env.ENGINE_BUNDLES_DIR, py: process.env.PYTHON_BIN };
+  process.env.ENGINE_BUNDLES_DIR = dir; process.env.PYTHON_BIN = "false";   // the rebuild fails at once
+  try {
+    const b = await getEngineBundle("YETI");          // fixture has no manifest, so it is stale
+    assert.match(b.staleNote ?? "", /refreshing failed/);
+    assert.match(bundleToMemoParts(b).warnings[0], /^Data from .* was used because refreshing failed/);
+  } finally {
+    if (saved.dir === undefined) delete process.env.ENGINE_BUNDLES_DIR; else process.env.ENGINE_BUNDLES_DIR = saved.dir;
+    if (saved.py === undefined) delete process.env.PYTHON_BIN; else process.env.PYTHON_BIN = saved.py;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
