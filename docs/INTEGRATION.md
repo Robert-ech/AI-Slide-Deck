@@ -19,8 +19,9 @@ python3 pipeline/run.py BBWI            (or: Generate in the app, which runs the
    1. engine/pull_sec_data.py BBWI      -> raw SEC facts + 10-K debt instruments
    2. python -m memo_metrics.engine     -> metrics.json   (all numbers, 10-K only, 3 FY columns)
    3. python -m memo_metrics.report     -> report.html    (Daksh's standalone report)
+   3b. logo from the FMP profile        -> logo.png       (needs FMP_API_KEY; only FMP image hosts are fetched)
    4. context.py BBWI --out ...         -> context.json   (Saksham's verbatim filing excerpts)
-   5. reputation.py BBWI                -> reputation.json (Dom: Item 3 + 90-day news + Gemini flag)
+   5. reputation.py BBWI                -> reputation.json (Dom: Item 3 + 90-day news + Gemini flag; retried up to 3x)
    6. (optional) source_check.py BBWI fy --out ... -> source_check.json + cross_check.json
    writes data/bundles/BBWI/ + manifest.json (what ran, what failed, how long)
 
@@ -39,6 +40,7 @@ App: POST /api/memos {ticker}
 | `metrics.json` | Daksh's engine | yes | Engine output (spec section 6): `company, periods, market, latest_10q, metrics, series, sources, checks, restatements, config_used` |
 | `raw.json` | `pull_sec_data.py` | yes | Raw SEC facts (input to the engine) |
 | `report.html` | engine report | no | Daksh's HTML report |
+| `logo.png` | pipeline | no | Company logo from FMP, embedded in the memo and shown in every page header |
 | `context.json` | `context.py` | no | `{company, filing_text: [{id, topic, supports, form, period_end, section, filing, text}]}` |
 | `reputation.json` | `reputation.py` | no | `{reputation_flag, headlines, reputation_summary}` |
 | `source_check.json` | `source_check.py` | no | Saksham's memo JSON |
