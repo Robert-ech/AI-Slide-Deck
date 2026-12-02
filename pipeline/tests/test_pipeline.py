@@ -33,7 +33,7 @@ def _raw_dir() -> Path | None:
 
 RAW = _raw_dir()
 needs_raw = pytest.mark.skipif(RAW is None, reason="no raw SEC JSON fixtures (set PIPELINE_RAW_DIR)")
-OFFLINE = ["--skip-context", "--skip-reputation"]
+OFFLINE = ["--skip-context", "--skip-reputation", "--skip-logo"]
 
 
 def _main(*args) -> int:
@@ -318,3 +318,33 @@ def test_app_mode_file_values_win_over_stale_env(tmp_path):
     env = run.load_env(tmp_path, base={"LLM_API_KEY": "stale", "BLANK": "keep", "PIPELINE_ENV_FILES_WIN": "1"})
     assert env["LLM_API_KEY"] == "newkey"
     assert env["BLANK"] == "keep"               # an empty file value does not erase the environment's
+
+
+# ---- logo step
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+
+
+def test_logo_saved_from_fmp_host(tmp_path):
+    m = {"market": {"logo_url": "https://images.financialmodelingprep.com/symbol/YETI.png"}}
+    res = run.fetch_logo(m, tmp_path, get=lambda url, t: PNG)
+    assert res["ok"] and (tmp_path / "logo.png").read_bytes() == PNG
+
+
+def test_logo_missing_url_is_ok_and_writes_nothing(tmp_path):
+    res = run.fetch_logo({"market": None}, tmp_path, get=lambda url, t: PNG)
+    assert res["ok"] and not list(tmp_path.glob("logo.*"))
+
+
+def test_logo_rejects_other_hosts_non_images_and_errors(tmp_path):
+    bad_host = run.fetch_logo({"market": {"logo_url": "https://evil.example.com/x.png"}}, tmp_path, get=lambda u, t: PNG)
+    assert not bad_host["ok"] and "not allowed" in bad_host["error"]
+    html = run.fetch_logo({"market": {"logo_url": "https://images.financialmodelingprep.com/x.png"}}, tmp_path,
+                          get=lambda u, t: b"<html>not an image</html>")
+    assert not html["ok"] and "image" in html["error"]
+
+    def boom(u, t):
+        raise OSError("offline")
+    down = run.fetch_logo({"market": {"logo_url": "https://images.financialmodelingprep.com/x.png"}}, tmp_path, get=boom)
+    assert not down["ok"] and "offline" in down["error"]
+    assert not list(tmp_path.glob("logo.*"))

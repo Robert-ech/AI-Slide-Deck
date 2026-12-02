@@ -20,6 +20,7 @@ export type EngineBundle = {
   context: ContextFile | null;
   reputation: ReputationFile | null;
   crossCheck: CrossCheckFile | null;
+  logo?: string | null;
 };
 
 const TICKER = /^[A-Z][A-Z.-]{0,7}$/;
@@ -49,12 +50,25 @@ export function loadBundle(ticker: string, dir = bundlesDir()): EngineBundle | n
     try { return readJson<T>(path.join(bundleDir, name)); } catch { return null; }
   };
   return normalizeBundle({
-    ticker: t, dir: bundleDir, metrics,
+    ticker: t, dir: bundleDir, metrics, logo: readLogo(bundleDir),
     manifest: optional<BundleManifest>("manifest.json"),
     context: optional<ContextFile>("context.json"),
     reputation: optional<ReputationFile>("reputation.json"),
     crossCheck: optional<CrossCheckFile>("cross_check.json"),
   });
+}
+
+const LOGO_TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", gif: "image/gif", webp: "image/webp" };
+
+/** logo.<ext> written by the pipeline's logo step, as a data: URI (at most 500 KB). */
+function readLogo(bundleDir: string): string | null {
+  for (const [ext, mime] of Object.entries(LOGO_TYPES)) {
+    const file = path.join(bundleDir, `logo.${ext}`);
+    if (!existsSync(file)) continue;
+    const data = readFileSync(file);
+    return data.length > 0 && data.length <= 500_000 ? `data:${mime};base64,${data.toString("base64")}` : null;
+  }
+  return null;
 }
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
@@ -511,7 +525,9 @@ export function bundleToMemoParts(input: EngineBundle): MemoParts {
     facts, metrics, annualTrends, quarterlyTrends: [], sources, debtMaturities, warnings,
     engine: {
       headline, columns, labels, table, snapshot, latestQuarter, debtComposition, checks: m.checks, reputation,
-      excerptCount, crossCheck: bundle.crossCheck, pipeline: { createdAt: bundle.manifest?.created_at ?? "", failedSteps },
+      excerptCount, crossCheck: bundle.crossCheck,
+      logo: typeof bundle.logo === "string" && /^data:image\/(png|jpeg|gif|webp);base64,/.test(bundle.logo) ? bundle.logo : null,
+      pipeline: { createdAt: bundle.manifest?.created_at ?? "", failedSteps },
     },
   };
 }

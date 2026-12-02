@@ -206,3 +206,15 @@ test("cross-check warns only on real differences; not-meaningful stays unavailab
     assert.ok(parts.annualTrends.every((p) => p.grossProfit !== null), "gross profit comes through from inputs.gross");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("logo.png from the pipeline is embedded as a data URI; no logo gives null", () => {
+  const dir = bundleDir();
+  try {
+    assert.equal(bundleToMemoParts(loadBundle("YETI", dir)!).engine.logo, null);
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(32)]);
+    writeFileSync(path.join(dir, "YETI", "logo.png"), png);
+    const logo = bundleToMemoParts(loadBundle("YETI", dir)!).engine.logo!;
+    assert.ok(logo.startsWith("data:image/png;base64,"));
+    assert.deepEqual(Buffer.from(logo.split(",")[1], "base64"), png);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

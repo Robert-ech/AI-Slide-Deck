@@ -30,6 +30,8 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -294,6 +296,43 @@ def cross_check(metrics: dict, source_check, tolerance: float = CROSS_CHECK_TOLE
 
 # --------------------------------------------------------------------------- one ticker
 
+# --------------------------------------------------------------------------- logo (FMP profile image)
+
+LOGO_HOSTS = ("images.financialmodelingprep.com", "financialmodelingprep.com")
+LOGO_MAX_BYTES = 500_000
+_IMAGE_MAGIC = ((b"\x89PNG\r\n\x1a\n", "png"), (b"\xff\xd8\xff", "jpg"), (b"GIF8", "gif"), (b"RIFF", "webp"))
+
+
+def _http_get(url: str, timeout: float) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (memo pipeline)"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:   # noqa: S310 (host allow-listed by caller)
+        return r.read(LOGO_MAX_BYTES + 1)
+
+
+def fetch_logo(metrics: dict, dest_dir: Path, timeout: float = 20, get=_http_get) -> StepResult:
+    """Save the company logo from the FMP profile URL (metrics.market.logo_url) as logo.<ext>.
+    Optional: no URL is fine (ok, nothing written); only FMP image hosts are fetched; the file must be an image."""
+    t0 = time.monotonic()
+    url = ((metrics or {}).get("market") or {}).get("logo_url") or ""
+    if not url:
+        return StepResult.make(True, time.monotonic() - t0, None, "no logo_url in market data (FMP key missing or no profile)")
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname not in LOGO_HOSTS:
+        return StepResult.make(False, time.monotonic() - t0, f"logo URL host not allowed: {parsed.hostname}")
+    try:
+        data = get(url, timeout)
+    except Exception as e:   # network, HTTP 4xx/5xx, timeout
+        return StepResult.make(False, time.monotonic() - t0, f"logo download failed: {type(e).__name__}: {e}"[:300])
+    if len(data) > LOGO_MAX_BYTES:
+        return StepResult.make(False, time.monotonic() - t0, "logo larger than 500 KB")
+    ext = next((e for magic, e in _IMAGE_MAGIC if data.startswith(magic) and (e != "webp" or data[8:12] == b"WEBP")), None)
+    if not ext:
+        return StepResult.make(False, time.monotonic() - t0, "logo URL did not return a PNG/JPEG/GIF/WebP image")
+    out = dest_dir / f"logo.{ext}"
+    out.write_bytes(data)
+    return StepResult.make(True, time.monotonic() - t0, None, f"saved {out.name} ({len(data)} bytes)")
+
+
 def _resolve_raw(raw: str | None, ticker: str) -> Path | None:
     if not raw:
         return None
@@ -302,7 +341,7 @@ def _resolve_raw(raw: str | None, ticker: str) -> Path | None:
 
 
 def build_bundle(ticker: str, *, bundles_dir: Path, env: dict[str, str], python: str = sys.executable,
-                 raw: str | None = None, skip_context: bool = False, skip_reputation: bool = False,
+                 raw: str | None = None, skip_context: bool = False, skip_reputation: bool = False, skip_logo: bool = False,
                  cross: bool = False, timeout: float = DEFAULT_TIMEOUT, log=print) -> dict:
     """Run every step for one ticker and swap the bundle into place. Returns the manifest."""
     bundles_dir.mkdir(parents=True, exist_ok=True)
@@ -376,6 +415,10 @@ def build_bundle(ticker: str, *, bundles_dir: Path, env: dict[str, str], python:
         if res["ok"] and not (work / "report.html").is_file():
             _fail(res, "report.html was not written")
         step("report", res)
+
+        # 3b. logo (optional, used in every memo page header)
+        if not skip_logo:
+            step("logo", fetch_logo(read_json(work / "metrics.json"), work, timeout=min(timeout, 30)))
 
         # 4. context
         if not skip_context:
@@ -464,6 +507,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                     help="use this raw SEC JSON instead of pulling (a file for one ticker, or a folder with <TICKER>.json)")
     ap.add_argument("--skip-context", action="store_true", help="do not run context.py")
     ap.add_argument("--skip-reputation", action="store_true", help="do not run reputation.py")
+    ap.add_argument("--skip-logo", action="store_true", help="do not download the company logo")
     ap.add_argument("--cross-check", action="store_true", help="also run source_check.py and write cross_check.json")
     ap.add_argument("--bundles-dir", metavar="DIR", default=str(DEFAULT_BUNDLES))
     ap.add_argument("--python", metavar="EXE", default=sys.executable, help="interpreter for the steps")
@@ -514,7 +558,7 @@ def main(argv: list[str] | None = None) -> int:
     all_ok = True
     for t in a.tickers:
         m = build_bundle(t, bundles_dir=bundles, env=env, python=a.python, raw=a.raw,
-                         skip_context=a.skip_context, skip_reputation=a.skip_reputation,
+                         skip_context=a.skip_context, skip_reputation=a.skip_reputation, skip_logo=a.skip_logo,
                          cross=a.cross_check, timeout=a.timeout, log=log)
         all_ok &= m["ok"]
         print(summary_line(m), flush=True)

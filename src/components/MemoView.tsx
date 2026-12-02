@@ -42,7 +42,7 @@ function PageFrame({ memo, page, title, children, total = 2 }: { memo: Memo; pag
   return <article className={`dossier-page${memo.engine ? " has-engine" : ""}`} aria-label={`Memo page ${page}: ${title}`}>
     <header className="dossier-head">
       <div className="dossier-topline"><span>FIELDNOTE <i /> COMPANY RESEARCH</span><span>DS3 CONSULTING / PRIVATE PILOT</span></div>
-      <div className="dossier-head-main"><div><span className="dossier-kicker">{page === 1 ? "FINANCIAL POSITION" : page === 2 ? "BUSINESS PERSPECTIVE" : "CREDIT DETAIL"} / 0{page}</span><h2>{title}</h2><p>{memo.company.name} <span>·</span> {memo.company.ticker} <span>·</span> {memo.periodLabel}</p></div><div className="dossier-head-side"><strong>{page}<span>/0{total}</span></strong><small>{memo.reviewStatus === "reviewed" ? "REVIEWED" : "DRAFT · ANALYST REVIEW"}</small></div></div>
+      <div className="dossier-head-main"><div><span className="dossier-kicker">{page === 1 ? "FINANCIAL POSITION" : page === 2 ? "BUSINESS PERSPECTIVE" : "CREDIT DETAIL"} / 0{page}</span><h2>{title}</h2><p>{memo.company.name} <span>·</span> {memo.company.ticker} <span>·</span> {memo.periodLabel}</p></div>{/* Local integration: company logo (FMP) on every page */}{memo.engine?.logo ? <img className="engine-logo" src={memo.engine.logo} alt={`${memo.company.name} logo`} /> : null}<div className="dossier-head-side"><strong>{page}<span>/0{total}</span></strong><small>{memo.reviewStatus === "reviewed" ? "REVIEWED" : "DRAFT · ANALYST REVIEW"}</small></div></div>
     </header>
     <div className="dossier-page-body">{children}</div>
     <footer className="dossier-foot"><span>Screening research · verify source material before use</span><span>{memo.company.ticker} / 0{page}</span></footer>

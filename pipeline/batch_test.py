@@ -151,6 +151,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--raw-dir", metavar="DIR", help="folder of raw <TICKER>.json files (skips the SEC pull)")
     ap.add_argument("--skip-context", action="store_true")
     ap.add_argument("--skip-reputation", action="store_true")
+    ap.add_argument("--skip-logo", action="store_true")
     ap.add_argument("--cross-check", action="store_true")
     ap.add_argument("--bundles-dir", metavar="DIR", default=str(pipeline.DEFAULT_BUNDLES))
     ap.add_argument("--python", metavar="EXE", default=sys.executable)
@@ -168,7 +169,7 @@ def main(argv: list[str] | None = None) -> int:
                    "--python", a.python, "--quiet"]
             if a.raw_dir:
                 cmd += ["--raw", str(Path(a.raw_dir).expanduser() / f"{t}.json")]
-            cmd += [f for f, on in (("--skip-context", a.skip_context), ("--skip-reputation", a.skip_reputation),
+            cmd += [f for f, on in (("--skip-context", a.skip_context), ("--skip-reputation", a.skip_reputation), ("--skip-logo", a.skip_logo),
                                     ("--cross-check", a.cross_check)) if on]
             print(f"[{i}/{len(tickers)}] {t} ...", flush=True)
             p = subprocess.run(cmd, capture_output=True, text=True)

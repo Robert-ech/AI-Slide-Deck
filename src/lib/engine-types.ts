@@ -106,6 +106,8 @@ export type EngineMemoExtras = {
     headlines: { date: string; tag: string; title: string; sourceId: string }[];
   } | null;
   excerptCount: number;
+  /** Company logo from the FMP profile, embedded as a data: URI so saved memos and PDFs keep it. */
+  logo: string | null;
   crossCheck: CrossCheckFile | null;
   pipeline: { createdAt: string; failedSteps: string[] };
 };
