@@ -61,3 +61,17 @@ def test_engine_series_sources_and_check():
     sids = {s["id"] for s in out["sources"]}
     assert all(seg["source"] in sids for seg in bar["segments"])
     assert any(c["name"] == "debt_blocks_match_total" and c["passed"] for c in out["checks"])
+
+
+def test_group_of_all_zero_instruments_is_skipped_not_a_crash():
+    # AppLovin FY2023: four senior notes tagged at 0 before issue; each "equals the sum of the others"
+    raw = with_xbrl()
+    on = "2026-01-31"
+    template = next(r for r in raw["debt_instruments"] if r["instant"] == on)
+    for i in range(4):
+        row = copy.deepcopy(template)
+        row["value"] = 0
+        row["dims"] = {"LongtermDebtTypeAxis": "SeniorNotesMember", "DebtInstrumentAxis": f"SeniorNotesDue203{i}Member"}
+        raw["debt_instruments"].append(row)
+    b = by_label(raw)["FY2025"]
+    assert b["status"] == "ok" and sum(s["value"] for s in b["segments"]) == b["total"]

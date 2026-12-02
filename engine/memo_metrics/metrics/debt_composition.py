@@ -126,6 +126,8 @@ def bars(ctx: Context) -> list[dict]:
             aggregates = [m for m, r in members.items() if len(members) >= 3 and
                           abs(r["value"] - sum(o["value"] for k, o in members.items() if k != m)) <= ONE_M]
             parts = {m: r for m, r in members.items() if m not in aggregates}
+            if not parts:   # e.g. every instrument is 0 (notes not yet issued): each "totals" the others
+                continue
             value = sum(r["value"] for r in parts.values())
             label = _group_label(g, list(parts))
             seniority, secured = _seniority(" ".join([label] + aggregates + [m for _, m in g]))

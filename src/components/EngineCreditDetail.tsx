@@ -90,7 +90,10 @@ export default function EngineCreditDetail({ memo }: { memo: Memo }) {
               title={`${s.name}: ${money(s.value as number)} · seniority ${s.seniority ?? "not stated"}${s.secured === true ? " · secured" : s.secured === false ? " · unsecured" : ""}\n${s.instruments.map((x) => `${x.name}${x.value != null ? ` ${money(x.value)}` : ""}`).join("\n")}`} />)}
           </div> : <em className="engine-na">Not split{year.reason ? ` · ${year.reason}` : ""}</em>}
           <b>{year.total ? money(year.total) : ""}<Cite ids={year.sourceIds} sources={memo.sources} /></b>
+          {year.status === "ok" && year.total ? <small>{year.segments.filter((s) => (s.value ?? 0) > 0).map((s) => `${s.seniority === "senior" ? "Senior" : s.seniority === "junior" ? "Subordinated" : "Not stated"}: ${s.name} ${money(s.value as number)}`).join(" · ")}</small> : null}
         </div>) : <p className="dossier-empty-data">N/A · The engine produced no debt split.</p>}
+        {engine.debtComposition.some((y) => y.status === "ok") && engine.debtComposition.filter((y) => y.status === "ok").every((y) => y.segments.every((s) => !s.seniority)) &&
+          <p className="engine-debt-note">The 10-K does not label this debt senior or subordinated, so it is shown as “not stated” rather than guessed.</p>}
         <div className="engine-legend"><span><i className="seg-senior" /> Senior</span><span><i className="seg-junior" /> Subordinated</span><span><i className="seg-unstated" /> Seniority not stated</span></div>
       </section>
 

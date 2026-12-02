@@ -49,4 +49,10 @@
 .engine-headlines span{color:#8a9990;margin-right:5px}
 .engine-headlines a{color:inherit;text-decoration:none}
 .engine-headlines em{font-style:normal;font-size:7px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#567d79;margin-right:5px}
-@media (max-width:760px){.engine-two-up{grid-template-columns:1fr}.engine-snapshot{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* screen only: the printed page is narrower than 760px and must keep the desktop layout */
+@media screen and (max-width:760px){.engine-two-up{grid-template-columns:1fr}.engine-snapshot{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dossier-margin-line{height:60px;margin-bottom:12px}
+.margin-label text{font-size:7px;fill:#8a6a4c;font-weight:700}
+.margin-label .margin-year{fill:#7e8d82;font-weight:600}
+.engine-debt-row small{grid-column:2 / 4;font-size:7.5px;color:#6f867d;margin-top:-5px;line-height:1.3}
+.engine-debt-note{font-size:7.5px;color:#6f867d;margin:6px 0 0;line-height:1.35}
