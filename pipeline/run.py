@@ -298,6 +298,9 @@ def cross_check(metrics: dict, source_check, tolerance: float = CROSS_CHECK_TOLE
 
 # --------------------------------------------------------------------------- logo (FMP profile image)
 
+REPUTATION_ATTEMPTS = 3
+REPUTATION_RETRY_WAIT = 3.0   # seconds
+
 LOGO_HOSTS = ("images.financialmodelingprep.com", "financialmodelingprep.com")
 LOGO_MAX_BYTES = 500_000
 _IMAGE_MAGIC = ((b"\x89PNG\r\n\x1a\n", "png"), (b"\xff\xd8\xff", "jpg"), (b"GIF8", "gif"), (b"RIFF", "webp"))
@@ -431,7 +434,15 @@ def build_bundle(ticker: str, *, bundles_dir: Path, env: dict[str, str], python:
             scratch = work / "_reputation_scratch"
             scratch.mkdir()
             try:
-                res = run_cmd([python, str(SCRIPTS["reputation"]), ticker], scratch, env, timeout)
+                # Google News sometimes returns a feed reputation.py cannot parse (ParseError); a retry usually works.
+                # Up to REPUTATION_ATTEMPTS tries; the manifest notes how many were needed.
+                for attempt in range(1, REPUTATION_ATTEMPTS + 1):
+                    res = run_cmd([python, str(SCRIPTS["reputation"]), ticker], scratch, env, timeout)
+                    if res["ok"] or attempt == REPUTATION_ATTEMPTS:
+                        break
+                    time.sleep(REPUTATION_RETRY_WAIT)
+                if attempt > 1:
+                    res["output"] = f"(attempt {attempt} of {REPUTATION_ATTEMPTS}) " + (res.get("output") or "")
                 produced = scratch / "data" / f"{ticker}_reputation.json"
                 if res["ok"]:
                     if produced.is_file():

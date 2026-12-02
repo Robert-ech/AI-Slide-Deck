@@ -174,6 +174,7 @@ def test_optional_step_timeout_and_bad_json(tmp_path, monkeypatch):
     badjson = _script(tmp_path / "bad.py", "import sys\nopen(sys.argv[sys.argv.index('--out') + 1], 'w').write('{')\n")
     monkeypatch.setitem(run.SCRIPTS, "context", badjson)
     monkeypatch.setitem(run.SCRIPTS, "reputation", slow)
+    monkeypatch.setattr(run, "REPUTATION_RETRY_WAIT", 0)
     rc = _main("BBWI", "--raw", RAW / "BBWI.json", "--bundles-dir", tmp_path / "b", "--timeout", 2)
     assert rc == 0
     m = json.loads((tmp_path / "b" / "BBWI" / "manifest.json").read_text())
@@ -348,3 +349,24 @@ def test_logo_rejects_other_hosts_non_images_and_errors(tmp_path):
     down = run.fetch_logo({"market": {"logo_url": "https://images.financialmodelingprep.com/x.png"}}, tmp_path, get=boom)
     assert not down["ok"] and "offline" in down["error"]
     assert not list(tmp_path.glob("logo.*"))
+
+
+@needs_raw
+def test_reputation_retried_after_a_bad_news_feed(tmp_path, monkeypatch):
+    # fails like Dom's script on a bad Google News feed the first time, then succeeds
+    counter = tmp_path / "attempts"
+    flaky = _script(tmp_path / "flaky.py", (
+        "import json, sys, pathlib\n"
+        f"c = pathlib.Path({str(counter)!r}); n = int(c.read_text()) + 1 if c.exists() else 1; c.write_text(str(n))\n"
+        "if n == 1: sys.exit('xml.etree.ElementTree.ParseError: not well-formed (invalid token): line 1, column 252')\n"
+        "t = sys.argv[1]; pathlib.Path('data').mkdir(exist_ok=True)\n"
+        "pathlib.Path('data', t + '_reputation.json').write_text(json.dumps({'reputation_flag': {'value': 'Low'},"
+        " 'headlines': [], 'reputation_summary': {'text': 'x'}}))\n"))
+    monkeypatch.setitem(run.SCRIPTS, "reputation", flaky)
+    monkeypatch.setattr(run, "REPUTATION_RETRY_WAIT", 0)
+    rc = _main("BBWI", "--raw", RAW / "BBWI.json", "--skip-context", "--skip-logo", "--bundles-dir", tmp_path / "b")
+    assert rc == 0
+    m = json.loads((tmp_path / "b" / "BBWI" / "manifest.json").read_text())
+    assert m["steps"]["reputation"]["ok"] is True
+    assert m["steps"]["reputation"]["output"].startswith("(attempt 2 of 3)")
+    assert counter.read_text() == "2"
