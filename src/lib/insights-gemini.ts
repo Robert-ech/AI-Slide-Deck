@@ -15,7 +15,7 @@ const InsightSchema = z.object({
 });
 
 const SYSTEM = [
-  "You draft 3 or 4 concise banker-style credit research insights for a credit memo, using ONLY the supplied PUBLIC evidence.",
+  "You draft exactly 3 concise banker-style credit research insights for a credit memo, using ONLY the supplied PUBLIC evidence: one 'performance', one 'credit' or 'risk', and one 'growth'.",
   "Each insight is at most 40 words. Write money as $1.87B or $73.8M and percentages with at most one decimal (2.1%, 16%); never write full digit strings like $1,868,494,000.",
   "Cite at most 3 source ids per insight, choosing the most specific ones.",
   "Sources of kind 'filing' with a note are verbatim 10-K/10-Q excerpts; their note says which metrics they explain. Use them to explain WHY revenue, margins, cash flow, leverage or liquidity changed.",
@@ -70,7 +70,8 @@ export async function draftInsightsWithGemini(input: GeminiDraftInput, client?: 
   const json = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/```$/, "");
   const parsed = InsightSchema.parse(JSON.parse(json));
   // Keep only insights whose citations resolve to supplied public sources (uncited claims are dropped).
-  const insights: Insight[] = parsed.insights.slice(0, 4).map((item) => ({
+  // Three insights fit Vidit's page 2 with the source register; more push it past one letter page.
+  const insights: Insight[] = parsed.insights.slice(0, 3).map((item) => ({
     id: crypto.randomUUID(), kind: item.kind, text: item.text.trim(),
     evidenceIds: [...new Set(item.evidenceIds.map((id) => id.replace(/^\[|\]$/g, "").trim()))].filter((id) => allowedIds.has(id)).slice(0, 3),
     reviewed: false,
