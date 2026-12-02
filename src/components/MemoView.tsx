@@ -109,7 +109,7 @@ export default function MemoView({ memo }: { memo: Memo }) {
   const citedSources = memo.sources.filter((source) => citedIds.has(source.id));
 
   return <div className="dossier-preview" id="print-memo">
-    <div className="dossier-preview-note"><span className="preview-pip" /> Two-page layout preview <span>·</span> Unsupported measures are omitted</div>
+    <div className="dossier-preview-note"><span className="preview-pip" /> {memo.engine ? "Three-page" : "Two-page"} layout preview <span>·</span> Unsupported measures are omitted</div>
     <PageFrame memo={memo} page={1} title="Financial position" total={pageCount}>
       <EngineCheckAlert engine={memo.engine} />
       <div className="dossier-section-title"><span>01 / KEY MEASURES</span><p>Provisional priority · awaiting Ashley&apos;s ranking</p></div>

@@ -39,7 +39,6 @@ export function engineCitedSourceIds(engine: EngineMemoExtras | undefined): stri
     ...engine.snapshot.flatMap((c) => c.sourceIds),
     ...engine.debtComposition.flatMap((y) => y.sourceIds),
     ...(engine.reputation?.legalSourceId ? [engine.reputation.legalSourceId] : []),
-    ...(engine.reputation?.headlines.slice(0, 4).map((h) => h.sourceId) ?? []),
   ])];
 }
 
@@ -71,7 +70,7 @@ export default function EngineCreditDetail({ memo }: { memo: Memo }) {
           <th scope="row">{row.label}{row.key === "fccr" && <small> vs 1.20× ref.</small>}</th>
           {row.cells.map((cell) => <td key={cell.period} className={cell.status === "estimated" ? "engine-estimated" : cell.status !== "ok" ? "engine-na" : ""}
             title={[cell.formula, cell.reason, cell.flags.join(", ").replace(/_/g, " ")].filter(Boolean).join(" · ")}>
-            {formatCell(cell, row.key)}{cell.sourceIds.length > 0 && <Cite ids={cell.sourceIds} sources={memo.sources} />}
+            {formatCell(cell, row.key)}{cell.value !== null && cell.sourceIds.length > 0 && <Cite ids={cell.sourceIds} sources={memo.sources} />}
           </td>)}
         </tr>)}
       </tbody>)}
@@ -100,7 +99,7 @@ export default function EngineCreditDetail({ memo }: { memo: Memo }) {
         {rep ? <>
           <p className="engine-rep-level"><b className={`rep-${(rep.level ?? "none").toLowerCase()}`}>{rep.level ?? "Not rated"}</b>{rep.legalSourceId && <>10-K Item 3 <Cite ids={[rep.legalSourceId]} sources={memo.sources} /></>}</p>
           <p className="engine-rep-summary">{rep.summarized ? rep.summary : "No model summary (Gemini key not set or call failed). Headlines below are unclassified."}</p>
-          <ul className="engine-headlines">{rep.headlines.slice(0, 4).map((h) => <li key={h.sourceId}><span>{h.date}</span><Cite ids={[h.sourceId]} sources={memo.sources} />{h.tag && h.tag !== "-" && <em>{h.tag}</em>}{h.title}</li>)}</ul>
+          <ul className="engine-headlines">{rep.headlines.slice(0, 4).map((h) => <li key={h.sourceId}><span>{h.date}</span>{h.tag && h.tag !== "-" && <em>{h.tag}</em>}<a href={memo.sources.find((s) => s.id === h.sourceId)?.url} target="_blank" rel="noreferrer">{h.title}</a></li>)}</ul>
         </> : <p className="dossier-empty-data">N/A · reputation.py did not run for this memo.</p>}
       </section>
     </div>
