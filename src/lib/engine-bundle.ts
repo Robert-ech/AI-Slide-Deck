@@ -135,7 +135,9 @@ export function runPipeline(ticker: string, root = process.cwd()): Promise<strin
   // run.py: 5 steps x 300 s each at most; leave headroom so a slow but healthy run is not killed.
   const timeout = Number(process.env.PIPELINE_TIMEOUT_MS || 30 * 60 * 1000);
   return new Promise((resolve, reject) => {
-    execFile(python, args, { cwd: root, timeout, maxBuffer: 8 * 1024 * 1024 }, (error, stdout, stderr) => {
+    // .env.local is the source of truth for the pipeline: this process holds a copy taken when the app started.
+    const env = { ...process.env, PIPELINE_ENV_FILES_WIN: "1" };
+    execFile(python, args, { cwd: root, timeout, maxBuffer: 8 * 1024 * 1024, env }, (error, stdout, stderr) => {
       if (error) {
         const tail = `${stdout}\n${stderr}`.trim().split("\n").slice(-6).join(" | ");
         reject(new Error(`Pipeline failed for ${t}: ${tail || error.message}`));

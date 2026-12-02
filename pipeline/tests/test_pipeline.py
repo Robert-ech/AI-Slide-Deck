@@ -304,3 +304,17 @@ def test_clean_stale_removes_old_temp_dirs(tmp_path):
     fresh.mkdir()
     run.clean_stale(tmp_path)
     assert not old.exists() and fresh.exists()
+
+
+def test_empty_env_value_does_not_hide_file_value(tmp_path):
+    (tmp_path / ".env.local").write_text("FMP_API_KEY=filekey\nOTHER=fromfile\n")
+    env = run.load_env(tmp_path, base={"FMP_API_KEY": "", "OTHER": "fromenv"})
+    assert env["FMP_API_KEY"] == "filekey"      # empty env never wins
+    assert env["OTHER"] == "fromenv"            # normal rule: real env wins
+
+
+def test_app_mode_file_values_win_over_stale_env(tmp_path):
+    (tmp_path / ".env.local").write_text("LLM_API_KEY=newkey\nBLANK=\n")
+    env = run.load_env(tmp_path, base={"LLM_API_KEY": "stale", "BLANK": "keep", "PIPELINE_ENV_FILES_WIN": "1"})
+    assert env["LLM_API_KEY"] == "newkey"
+    assert env["BLANK"] == "keep"               # an empty file value does not erase the environment's

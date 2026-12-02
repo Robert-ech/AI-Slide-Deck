@@ -84,12 +84,22 @@ def parse_env_file(path: Path) -> dict[str, str]:
 
 
 def load_env(repo: Path = REPO, base: dict[str, str] | None = None) -> dict[str, str]:
-    """<repo>/.env.local first, then <repo>/.env (first file wins per key); real environment variables win over both."""
-    merged: dict[str, str] = {}
+    """<repo>/.env.local first, then <repo>/.env (first file wins per key); real environment variables win over both,
+    except that an EMPTY environment value never hides a value from the files.
+    When PIPELINE_ENV_FILES_WIN=1 (set by the web app, whose environment is a snapshot of .env.local taken when it
+    started), non-empty file values win, so a key added or changed in .env.local works without restarting the app."""
+    files: dict[str, str] = {}
     for name in (".env.local", ".env"):
         for k, v in parse_env_file(repo / name).items():
-            merged.setdefault(k, v)
-    merged.update(os.environ if base is None else base)
+            files.setdefault(k, v)
+    env = dict(os.environ if base is None else base)
+    merged = dict(files)
+    for k, v in env.items():
+        if v == "" and files.get(k):
+            continue
+        merged[k] = v
+    if env.get("PIPELINE_ENV_FILES_WIN") == "1":
+        merged.update({k: v for k, v in files.items() if v})
     return merged
 
 
