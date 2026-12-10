@@ -36,6 +36,14 @@ needs_raw = pytest.mark.skipif(RAW is None, reason="no raw SEC JSON fixtures (se
 OFFLINE = ["--skip-context", "--skip-reputation", "--skip-logo"]
 
 
+@pytest.fixture(autouse=True)
+def _no_network_logo(monkeypatch):
+    """Tests never download a real logo; the logo step's own tests pass a stand-in downloader."""
+    def offline(url, timeout):
+        raise OSError("network disabled in tests")
+    monkeypatch.setattr(run, "_http_get", offline)
+
+
 def _main(*args) -> int:
     return run.main([str(a) for a in args])
 

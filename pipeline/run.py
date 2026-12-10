@@ -316,7 +316,7 @@ def _http_get(url: str, timeout: float) -> bytes:
         return r.read(LOGO_MAX_BYTES + 1)
 
 
-def fetch_logo(metrics: dict, dest_dir: Path, timeout: float = 20, get=_http_get) -> StepResult:
+def fetch_logo(metrics: dict, dest_dir: Path, timeout: float = 20, get=None) -> StepResult:
     """Save the company logo from the FMP profile URL (metrics.market.logo_url) as logo.<ext>.
     Optional: no URL is fine (ok, nothing written); only FMP image hosts are fetched; the file must be an image."""
     t0 = time.monotonic()
@@ -327,7 +327,7 @@ def fetch_logo(metrics: dict, dest_dir: Path, timeout: float = 20, get=_http_get
     if parsed.scheme != "https" or parsed.hostname not in LOGO_HOSTS:
         return StepResult.make(False, time.monotonic() - t0, f"logo URL host not allowed: {parsed.hostname}")
     try:
-        data = get(url, timeout)
+        data = (get or _http_get)(url, timeout)
     except Exception as e:   # network, HTTP 4xx/5xx, timeout
         return StepResult.make(False, time.monotonic() - t0, f"logo download failed: {type(e).__name__}: {e}"[:300])
     if len(data) > LOGO_MAX_BYTES:
