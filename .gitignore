@@ -1,5 +1,8 @@
 node_modules/
 .next/
+frontend/node_modules/
+frontend/.next/
+frontend/out/
 data/
 reports/
 exports/
@@ -9,24 +12,14 @@ output/
 .env
 .env.*
 !.env.example
+output_*.json
+context_*.json
+*.htm
 *.log
-tsconfig.tsbuildinfo
+*.tsbuildinfo
 .DS_Store
 .playwright-cli/
-# Saksham's script outputs (output_<TICKER>.json, context_<TICKER>.json, filing .htm)
-*.json
-*.htm
-# ...but keep project and code-folder JSON tracked
-!package.json
-!package-lock.json
-!tsconfig.json
-!src/**/*.json
-!tests/**/*.json
-!docs/**/*.json
-!engine/**/*.json
-!pipeline/**/*.json
-!calculations/**/*.json
-!public/**/*.json
-# Python caches (engine/, pipeline/)
 __pycache__/
+*.pyc
+.venv/
 .pytest_cache/

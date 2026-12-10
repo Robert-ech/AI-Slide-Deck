@@ -5,7 +5,9 @@ Pulls short verbatim excerpts from a company's latest 10-K (and the latest 10-Q 
 ## Setup (once)
 
 ```
-pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
 In `.env` next to the script:
