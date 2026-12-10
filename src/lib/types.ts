@@ -1,3 +1,5 @@
+import type { EngineMemoExtras } from "./engine-types";
+
 export type Source = {
   id: string;
   title: string;
@@ -159,8 +161,10 @@ export type Memo = {
   creditRatings?: CreditRating[];
   googleTrends?: GoogleTrendsSeries;
   warnings: string[];
-  generationMode: "openai" | "local-draft";
+  generationMode: "openai" | "gemini" | "local-draft";
   reviewStatus: "draft" | "reviewed";
+  /** Daksh's metrics engine output for page 3 (local integration, docs/INTEGRATION.md). */
+  engine?: EngineMemoExtras;
 };
 
 export type PublicSourceInput = {

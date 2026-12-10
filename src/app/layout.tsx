@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./dossier.css";
+import "./engine.css";
 
 export const metadata: Metadata = {
   title: "Fieldnote | Credit research",

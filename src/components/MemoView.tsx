@@ -1,6 +1,8 @@
 "use client";
 
 import type { FinancialFact, Memo, Metric, Source } from "@/lib/types";
+// Local integration (docs/INTEGRATION.md): page 3 and the check alert come from Daksh's metrics engine.
+import EngineCreditDetail, { EngineCheckAlert, engineCitedSourceIds } from "./EngineCreditDetail";
 
 function money(value: number | null): string {
   if (value === null) return "N/A";
@@ -36,11 +38,11 @@ function Citation({ ids, sources }: { ids: string[]; sources: Source[] }) {
   return <span className="dossier-citations">{matches.map((source) => <a href={source.url} target="_blank" rel="noreferrer" key={source.id} title={source.title} aria-label={`Source ${sources.indexOf(source) + 1}: ${source.title}`}>[{sources.indexOf(source) + 1}]</a>)}</span>;
 }
 
-function PageFrame({ memo, page, title, children }: { memo: Memo; page: 1 | 2; title: string; children: React.ReactNode }) {
-  return <article className="dossier-page" aria-label={`Memo page ${page}: ${title}`}>
+function PageFrame({ memo, page, title, children, total = 2 }: { memo: Memo; page: 1 | 2 | 3; title: string; children: React.ReactNode; total?: number }) {
+  return <article className={`dossier-page${memo.engine ? " has-engine" : ""}`} aria-label={`Memo page ${page}: ${title}`}>
     <header className="dossier-head">
       <div className="dossier-topline"><span>FIELDNOTE <i /> COMPANY RESEARCH</span><span>DS3 CONSULTING / PRIVATE PILOT</span></div>
-      <div className="dossier-head-main"><div><span className="dossier-kicker">{page === 1 ? "FINANCIAL POSITION" : "BUSINESS PERSPECTIVE"} / 0{page}</span><h2>{title}</h2><p>{memo.company.name} <span>·</span> {memo.company.ticker} <span>·</span> {memo.periodLabel}</p></div><div className="dossier-head-side"><strong>{page}<span>/02</span></strong><small>{memo.reviewStatus === "reviewed" ? "REVIEWED" : "DRAFT · ANALYST REVIEW"}</small></div></div>
+      <div className="dossier-head-main"><div><span className="dossier-kicker">{page === 1 ? "FINANCIAL POSITION" : page === 2 ? "BUSINESS PERSPECTIVE" : "CREDIT DETAIL"} / 0{page}</span><h2>{title}</h2><p>{memo.company.name} <span>·</span> {memo.company.ticker} <span>·</span> {memo.periodLabel}</p></div>{/* Local integration: company logo (FMP) on every page */}{memo.engine?.logo ? <img className="engine-logo" src={memo.engine.logo} alt={`${memo.company.name} logo`} /> : null}<div className="dossier-head-side"><strong>{page}<span>/0{total}</span></strong><small>{memo.reviewStatus === "reviewed" ? "REVIEWED" : "DRAFT · ANALYST REVIEW"}</small></div></div>
     </header>
     <div className="dossier-page-body">{children}</div>
     <footer className="dossier-foot"><span>Screening research · verify source material before use</span><span>{memo.company.ticker} / 0{page}</span></footer>
@@ -101,14 +103,17 @@ export default function MemoView({ memo }: { memo: Memo }) {
     ...memo.insights.flatMap((insight) => insight.evidenceIds),
     ...datedPublicEvidence.map((source) => source.id),
     ...(industrySource ? [industrySource.id] : []),
+    ...engineCitedSourceIds(memo.engine),
   ]);
+  const pageCount = memo.engine ? 3 : 2;
   const citedSources = memo.sources.filter((source) => citedIds.has(source.id));
 
   return <div className="dossier-preview" id="print-memo">
-    <div className="dossier-preview-note"><span className="preview-pip" /> Two-page layout preview <span>·</span> Unsupported measures are omitted</div>
-    <PageFrame memo={memo} page={1} title="Financial position">
+    <div className="dossier-preview-note"><span className="preview-pip" /> {memo.engine ? "Three-page" : "Two-page"} layout preview <span>·</span> Unsupported measures are omitted</div>
+    <PageFrame memo={memo} page={1} title="Financial position" total={pageCount}>
+      <EngineCheckAlert engine={memo.engine} />
       <div className="dossier-section-title"><span>01 / KEY MEASURES</span><p>Provisional priority · awaiting Ashley&apos;s ranking</p></div>
-      <div className="dossier-metric-grid">{availableSlots.map(({ label, metric }) => <div className="dossier-metric" key={label}>
+      <div className="dossier-metric-grid">{availableSlots.map(({ label, metric }) => <div className={`dossier-metric${metric?.status === "estimated" ? " engine-estimated" : ""}`} key={label}>
         <span>{label}</span><strong>{metricValue(metric)}</strong><small>{metric?.period}</small>
         {metric && <Citation ids={factSources(metric.inputFactIds, memo.facts)} sources={memo.sources} />}
       </div>)}</div>
@@ -116,7 +121,7 @@ export default function MemoView({ memo }: { memo: Memo }) {
       <div className="dossier-chart-grid">
         {annual.length > 0 && <section className="dossier-panel revenue-panel" aria-label="Annual revenue and gross margin trend"><div className="dossier-panel-head"><div><span>02 / OPERATING TREND</span><h3>{completeMarginTrend ? "Revenue & gross margin" : "Revenue trend"}</h3></div><span className="panel-period">ANNUAL</span></div>
           <div className="dossier-revenue-chart">{annual.map((point) => <div className="dossier-revenue-row" key={point.end}><span>{point.period}</span><div className="dossier-revenue-track">{point.revenue != null && <i style={{ width: `${Math.max(4, point.revenue / maxRevenue * 100)}%` }} />}</div><b>{money(point.revenue)}</b>{completeMarginTrend && <em>{point.grossMargin!.toFixed(1)}%</em>}</div>)}</div>
-          {completeMarginTrend && <div className="dossier-margin-line"><svg viewBox="0 0 300 49" role="img" aria-label={`Gross margin: ${annual.map((point) => `${point.period} ${point.grossMargin!.toFixed(1)} percent`).join(", ")}`}><path d="M12 44H288" className="margin-axis" /><polyline points={marginCoordinates} className="margin-path" />{marginCoordinates.split(" ").map((coordinate, index) => { const [cx, cy] = coordinate.split(","); return <circle key={annual[index].end} cx={cx} cy={cy} r="3" className="margin-point" />; })}</svg></div>}
+          {completeMarginTrend && <div className="dossier-margin-line"><svg viewBox="0 0 300 49" role="img" aria-label={`Gross margin: ${annual.map((point) => `${point.period} ${point.grossMargin!.toFixed(1)} percent`).join(", ")}`}><path d="M12 44H288" className="margin-axis" /><polyline points={marginCoordinates} className="margin-path" />{marginCoordinates.split(" ").map((coordinate, index) => { const [cx, cy] = coordinate.split(","); return <circle key={annual[index].end} cx={cx} cy={cy} r="3" className="margin-point" />; })}{/* Local integration: value and year labels so the margin line can be read on its own */}{marginCoordinates.split(" ").map((coordinate, index) => { const [cx, cy] = coordinate.split(","); const anchor = index === 0 ? "start" : index === annual.length - 1 ? "end" : "middle"; return <g key={`label-${annual[index].end}`} className="margin-label"><text x={cx} y={Number(cy) - 6} textAnchor={anchor}>{annual[index].grossMargin!.toFixed(1)}%</text><text x={cx} y={55} textAnchor={anchor} className="margin-year">{annual[index].period}</text></g>; })}</svg></div>}
           <div className="dossier-chart-legend"><span><i className="legend-swatch" /> Revenue <Citation ids={factSources(annual.flatMap((point) => point.revenueFactIds), memo.facts)} sources={memo.sources} /></span>{completeMarginTrend && <span><i className="legend-dash" /> Gross margin <Citation ids={marginSourceIds} sources={memo.sources} /></span>}</div>
         </section>}
         {maturityBuckets.length > 0 && <section className="dossier-panel maturity-panel" aria-label="Debt maturity schedule"><div className="dossier-panel-head"><div><span>03 / DEBT PROFILE</span><h3>Debt maturities</h3></div><span className="panel-period">{maturity?.asOf}</span></div>
@@ -137,7 +142,7 @@ export default function MemoView({ memo }: { memo: Memo }) {
       {ratings.length > 0 && <div className="dossier-rating-row"><span>CREDIT RATING</span>{ratings.slice(0, 2).map((rating, index) => <p key={`${rating.agency}-${rating.scope}-${index}`}><strong>{rating.agency} {rating.rating}</strong> · {rating.scope} · {rating.asOf} <Citation ids={[rating.sourceId]} sources={memo.sources} /></p>)}</div>}
       <p className="dossier-method">EBITDA and leverage measures use the stated source and formula; estimates are not covenant calculations. Missing values are not inferred. Financial figures retain their filing trail.</p>
     </PageFrame>
-    <PageFrame memo={memo} page={2} title="Business perspective">
+    <PageFrame memo={memo} page={2} title="Business perspective" total={pageCount}>
       <div className="dossier-section-title"><span>05 / ANALYST READOUT</span><p>Business drivers · credit questions · source trail</p></div>
       <div className="dossier-lede"><span>THE READOUT</span><p>What changed at {memo.company.name}, and what does the evidence suggest a banker should examine next?</p></div>
       <div className="dossier-narrative-grid">
@@ -148,5 +153,6 @@ export default function MemoView({ memo }: { memo: Memo }) {
       <div className="dossier-context-grid"><section><span>INDUSTRY CONTEXT</span>{memo.industry && industrySource && (industrySource.access === "licensed" || industrySource.reviewed === true) ? <p>{excerpt(memo.industry.summary)} <Citation ids={[industrySource.id]} sources={memo.sources} /><small>Summary excerpt · {industrySource.access === "licensed" ? "licensed reference, local use only" : "public reference"}{memo.industry.publicationDate ? ` · ${memo.industry.publicationDate}` : ""}</small></p> : <p>N/A · {memo.industry ? "Public industry source awaits analyst review." : "No attributable industry analysis has been added."}</p>}</section><section><span>DATED PUBLIC EVIDENCE</span>{datedPublicEvidence.length ? datedPublicEvidence.map((source) => <p key={source.id}>{source.publishedAt} · {source.title} <Citation ids={[source.id]} sources={memo.sources} />{source.reviewed !== true && <small>Source review pending</small>}</p>) : <p>N/A · No dated public news or company release has been added.</p>}</section></div>
       <section className="dossier-source-section"><div className="dossier-section-title"><span>06 / SOURCE REGISTER</span><p>Every numbered reference used in this draft</p></div><ol>{citedSources.map((source) => <li key={source.id}><span>[{memo.sources.indexOf(source) + 1}]</span><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a><small>{source.publishedAt ?? "Date N/A"} · {source.access}</small></li>)}</ol>{!citedSources.length && <p className="dossier-empty-data">N/A · No valid source references are attached.</p>}</section>
     </PageFrame>
+    {memo.engine && <PageFrame memo={memo} page={3} title="Credit detail" total={3}><EngineCreditDetail memo={memo} /></PageFrame>}
   </div>;
 }
