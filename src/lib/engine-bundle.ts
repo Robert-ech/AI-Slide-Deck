@@ -440,7 +440,7 @@ export function bundleToMemoParts(input: EngineBundle): MemoParts {
         label: b.label, fiscalYear: /^FY(\d{4})$/.test(b.label) ? Number(b.label.slice(2)) : null,
         senior: null, junior: null, unclassified: (b.value as number) / 1e6,
       })),
-      ...(failed ? { note: `Does not reconcile to total funded debt (${humanizeDetail(failed.detail)}).` } : {}),
+      ...(failed ? { note: `Does not reconcile to long-term debt (${humanizeDetail(failed.detail)}).` } : {}),
     };
   }
 

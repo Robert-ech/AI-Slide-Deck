@@ -75,3 +75,21 @@ def test_group_of_all_zero_instruments_is_skipped_not_a_crash():
         raw["debt_instruments"].append(row)
     b = by_label(raw)["FY2025"]
     assert b["status"] == "ok" and sum(s["value"] for s in b["segments"]) == b["total"]
+
+
+def test_subtotal_member_is_not_counted_twice():
+    # Walmart FY2026: "US dollar" debt is the subtotal of "US dollar fixed rate" + "US dollar variable rate"
+    from memo_metrics.metrics.debt_composition import _is_subtotal
+    m = {"DenominatedUSDollarMember": {"value": 32_782_000_000},
+         "DenominatedUSDollarwithFixedRateMember": {"value": 32_032_000_000},
+         "DenominatedUSDollarwithVariableRateMember": {"value": 750_000_000},
+         "DenominatedEurowithFixedRateMember": {"value": 1_955_000_000}}
+    assert [k for k in m if _is_subtotal(k, m)] == ["DenominatedUSDollarMember"]
+
+
+def test_split_that_falls_back_is_not_a_failed_check():
+    raw = with_xbrl()
+    raw["debt_instruments"] = [r for r in raw["debt_instruments"]
+                               if r["dims"].get("DebtInstrumentAxis") != "FixedRate6625NotesDueOctober2030Member"]
+    out = compute_metrics(raw)
+    assert not [c for c in out["checks"] if c["name"] == "debt_blocks_match_total" and not c["passed"]]

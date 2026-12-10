@@ -72,6 +72,14 @@ def _balances(rows: list[dict], on: str) -> dict:
     return {k: v[1] for k, v in best.items()}
 
 
+def _is_subtotal(member: str, members: dict) -> bool:
+    """A member whose name starts the names of others and equals their sum is their subtotal, not more debt
+    (Walmart: DenominatedUSDollar = DenominatedUSDollarwithFixedRate + DenominatedUSDollarwithVariableRate)."""
+    stem = re.sub(r"Member$", "", member)
+    parts = [r["value"] for k, r in members.items() if k != member and k.startswith(stem)]
+    return bool(parts) and abs(members[member]["value"] - sum(parts)) <= ONE_M
+
+
 def _rates(rows: list[dict]) -> dict:
     out = {}
     for r in sorted((r for r in rows if r["concept"] == RATE_CONCEPT), key=lambda r: r.get("filed") or ""):
@@ -123,8 +131,9 @@ def bars(ctx: Context) -> list[dict]:
             groups.setdefault(g, {})[member] = r
         blocks = []
         for g, members in groups.items():
-            aggregates = [m for m, r in members.items() if len(members) >= 3 and
-                          abs(r["value"] - sum(o["value"] for k, o in members.items() if k != m)) <= ONE_M]
+            aggregates = [m for m, r in members.items() if (len(members) >= 3 and
+                          abs(r["value"] - sum(o["value"] for k, o in members.items() if k != m)) <= ONE_M)
+                          or _is_subtotal(m, members)]
             parts = {m: r for m, r in members.items() if m not in aggregates}
             if not parts:   # e.g. every instrument is 0 (notes not yet issued): each "totals" the others
                 continue
