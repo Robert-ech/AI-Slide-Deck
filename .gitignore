@@ -21,3 +21,4 @@ context_*.json
 .playwright-cli/
 __pycache__/
 *.pyc
+.venv/

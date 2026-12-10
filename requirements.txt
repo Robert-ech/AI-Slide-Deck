@@ -1,0 +1,6 @@
+beautifulsoup4>=4.12,<5
+numpy>=1.26,<3
+openai>=1.50,<3
+python-dotenv>=1,<2
+requests>=2.31,<3
+yfinance>=0.2.40,<1

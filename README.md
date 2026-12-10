@@ -55,4 +55,4 @@ npm run dev
 
 For a static production preview, run `npm run build` and `npm start` in `frontend/`; the preview server defaults to `http://127.0.0.1:8767`. The root workbench is the functional memo-generation prototype, while the frontend folder is the presentation preview. The two interfaces are not wired together. The J.P. Morgan wordmark assets in `frontend/public/brand/` are for this project demo and remain the owner's trademarks.
 
-The Python data-collection scripts on `main` (`source_check.py`, `context.py`, and `reputation.py`) are separate from both web interfaces. Review their outputs before using them as memo evidence; no automatic transfer into the workbench is implemented.
+The Python data-collection scripts on `main` (`source_check.py`, `context.py`, and `reputation.py`) are separate from both web interfaces. Create a virtual environment and install `requirements.txt` as shown in [`context_usage.md`](context_usage.md) before running them. Review script outputs before using them as memo evidence; no automatic transfer into the workbench is implemented.
