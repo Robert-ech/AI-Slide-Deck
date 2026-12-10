@@ -23,9 +23,16 @@ export type EngineDebtInstrument = {
 };
 export type EngineDebtSegment = {
   name: string; seniority: string | null; secured: boolean | null; value: number | null; instruments: EngineDebtInstrument[];
+  /** "untagged": a balance-sheet line no instrument tag covers; "adjustment": discounts etc. (negative = less). */
+  kind?: "untagged" | "adjustment";
 };
+export type EngineDebtReview = { flagged: { line: string; issue?: string; reason?: string }[]; applied: boolean; agrees?: boolean; note: string };
 export type EngineDebtYear = {
   label: string; period_end: string; total: number | null; status: string; reason: string | null; segments: EngineDebtSegment[];
+  /** How the split was made to add up (each change kept only if it does). */
+  adjusted?: string[];
+  /** Second opinion from the pipeline's LLM debt review, if it flagged lines for this year. */
+  review?: EngineDebtReview;
 };
 
 /** Engine output (metrics.json), engine spec section 6. Only the parts the app reads are typed strictly. */

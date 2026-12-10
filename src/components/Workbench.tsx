@@ -5,6 +5,9 @@ import MemoView from "./MemoView";
 import PrivateMemoView from "./PrivateMemoView";
 import type { Insight, Memo, PublicSourceInput, Source } from "@/lib/types";
 
+// Pilot preview buttons ("Preview Walmart memo") hidden for now; set to true to show them again.
+const SHOW_PILOT_PREVIEW = false;
+
 type Saved = Pick<Memo, "id" | "generatedAt" | "company" | "reviewStatus">;
 type NewsCandidate = { title: string; url: string; publishedAt: string; domain: string };
 type MaturityRow = { label: string; fiscalYear: string; senior: string; junior: string; unclassified: string };
@@ -362,7 +365,7 @@ export default function Workbench() {
         }} placeholder="WMT or Walmart" maxLength={60} autoComplete="off" /><span aria-hidden="true">↗</span></div>
         {suggestions.length > 0 && <div className="suggestions" id="company-suggestions" role="listbox" aria-label="Company search results">{suggestions.slice(0, 5).map((company, index) => <button id={`company-option-${company.ticker}`} role="option" aria-selected={index === activeSuggestion} key={company.ticker} onClick={() => selectCompany(company)}><b>{company.ticker}</b><span>{company.name}</span></button>)}</div>}
         <div className="pilot-picks"><span>PILOT COMPANIES</span><button onClick={() => { setTicker("WMT"); setSelectedTicker("WMT"); setCompanyName("Walmart"); }}>WMT</button><button onClick={() => { setTicker("MSFT"); setSelectedTicker("MSFT"); setCompanyName("Microsoft"); }}>MSFT</button></div>
-        <div className="pilot-preview"><button onClick={() => openPilot("WMT")}>Preview Walmart memo ↗</button><button onClick={() => openPilot("MSFT")}>Preview Microsoft memo ↗</button></div>
+        {SHOW_PILOT_PREVIEW && <div className="pilot-preview"><button onClick={() => openPilot("WMT")}>Preview Walmart memo ↗</button><button onClick={() => openPilot("MSFT")}>Preview Microsoft memo ↗</button></div>}
       </div>
 
       {(selectedTicker === "WMT" || selectedTicker === "MSFT") && <details className="import-box"><summary>SEC access blocked? Import JSON locally</summary><p>Download the official companyfacts and submissions JSON for the selected pilot in your browser, then add both files here. They stay on this computer.</p><div className="import-links"><a href={`https://data.sec.gov/api/xbrl/companyfacts/CIK${selectedTicker === "MSFT" ? "0000789019" : "0000104169"}.json`} target="_blank" rel="noreferrer">Company facts ↗</a><a href={`https://data.sec.gov/submissions/CIK${selectedTicker === "MSFT" ? "0000789019" : "0000104169"}.json`} target="_blank" rel="noreferrer">Submissions ↗</a></div><label>COMPANY FACTS JSON<input type="file" accept=".json,application/json" onChange={(event) => setFactsFile(event.target.files?.[0] ?? null)} /></label><label>SUBMISSIONS JSON<input type="file" accept=".json,application/json" onChange={(event) => setSubmissionsFile(event.target.files?.[0] ?? null)} /></label><button onClick={importSecFiles} disabled={Boolean(busy) || !factsFile || !submissionsFile}>Import for {selectedTicker}</button></details>}

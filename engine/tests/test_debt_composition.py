@@ -105,3 +105,45 @@ def test_tranche_inside_larger_note_is_not_counted_twice():
                    "A2025USDNotesFloatingRateDueIn2028Member": row(500_000_000)}}
     assert sum(b["value"] for b in _blocks(groups, {}, drop_parts=False)) == 49_585_000_000
     assert sum(b["value"] for b in _blocks(groups, {}, drop_parts=True)) == 49_085_000_000
+
+
+def _fact(v, axis="DebtInstrumentAxis", concept="UnsecuredDebt"):
+    return {"value": v, "concept": concept, "accn": "a", "filed": "2025-03-14", "_axis": axis}
+
+
+def test_walmart_fy2025_reads_one_axis_adds_short_term_and_discounts():
+    # same debt tagged by currency and as one "unsecured debt" total; commercial paper untagged; notes at principal
+    from memo_metrics.metrics.debt_composition import _best_split
+    facts = {((), "DenominatedUSDollarwithFixedRateMember"): _fact(31_406_000_000),
+             ((), "DenominatedEurowithFixedRateMember"): _fact(1_715_000_000),
+             ((), "DenominatedSterlingwithFixedRateMember"): _fact(3_336_000_000),
+             ((), "DenominatedYenwithFixedRateMember"): _fact(389_000_000),
+             ((), "UnsecuredDebtMember"): _fact(35_999_000_000, "LongtermDebtTypeAxis", "LongTermDebt")}
+    short = [{"name": "Short-term borrowings", "seniority": None, "secured": None, "value": 3_068_000_000,
+              "instruments": [], "accn": None, "kind": "untagged"}]
+    adj = [{"concept": "Deferredloancostsdiscountsfairvaluehedges", "value": 847_000_000, "accn": "a"}]
+    blocks, how = _best_split(facts, {}, 39_067_000_000, 0.005, short, adj)
+    assert sum(b["value"] for b in blocks) == 39_067_000_000
+    assert [b["name"] for b in blocks] == ["Unsecured debt", "Short-term borrowings",
+                                           "Less: discounts, issuance costs & hedges"]
+    assert len(how) == 3
+
+
+def test_zero_facility_does_not_name_the_block():
+    from memo_metrics.metrics.debt_composition import _blocks
+    groups = {(): {"DenominatedUSDollarwithFixedRateMember": _fact(34_527_000_000),
+                   "DomesticLineOfCreditMember": _fact(0, "CreditFacilityAxis", "LineOfCredit")}}
+    assert _blocks(groups, {}, False)[0]["name"] == "Unsecured debt"
+
+
+def test_model_flags_applied_only_when_split_then_adds_up():
+    raw = with_xbrl()
+    b = by_label(raw)["FY2025"]
+    on = b["period_end"]
+    from memo_metrics.metrics.debt_composition import lines
+    some = lines(raw["debt_instruments"], on)[0]["id"]
+    raw["debt_review"] = {"years": {on: {"exclude": [some], "why": {some: {"issue": "duplicate", "reason": "x"}}}}}
+    after = by_label(raw)["FY2025"]
+    # the split already matched total debt, so the flag is recorded but not applied
+    assert after["segments"] == b["segments"]
+    assert after["review"]["applied"] is False and after["review"]["flagged"][0]["line"] == some

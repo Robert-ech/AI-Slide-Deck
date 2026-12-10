@@ -13,6 +13,12 @@ def _local(qname: str) -> str:
 
 def extract_debt_rows(xml: bytes, filing: dict) -> list[dict]:
     root = ET.fromstring(xml)
+    # unit ids are the filer's own names ("usd", "u_usd", "USD"...); store what the unit measures instead
+    units = {}
+    for u in root.iter(XBRLI + "unit"):
+        measures = [m.text or "" for m in u.findall(XBRLI + "measure")]
+        if len(measures) == 1:   # simple unit; a divide (per-share etc.) keeps its id
+            units[u.get("id")] = _local(measures[0].strip()).lower()
     ctx = {}
     for c in root.iter(XBRLI + "context"):
         dims = {_local(m.get("dimension")): _local(m.text or "") for m in c.iter(XDI + "explicitMember")}
@@ -34,7 +40,7 @@ def extract_debt_rows(xml: bytes, filing: dict) -> list[dict]:
             continue
         dims, inst, start, end = ctx[cid]
         out.append({"concept": el.tag.split("}")[-1], "value": int(value) if value.is_integer() else value,
-                    "unit": el.get("unitRef").lower(), "instant": inst, "start": start, "end": end, "dims": dims,
+                    "unit": units.get(el.get("unitRef"), el.get("unitRef").lower()), "instant": inst, "start": start, "end": end, "dims": dims,
                     "form": filing.get("form"), "accn": filing.get("accn"), "filed": filing.get("filed"),
                     "source_url": filing.get("index_url")})
     return out

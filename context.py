@@ -207,9 +207,15 @@ def find_sections(lines):
     return secs, allnotes
 
 
+NOTE_MIN_PROSE = 300   # characters of sentence-length lines for a debt note to count
+
+
 def pick_debt_notes(notes, k=2):
     """Up to k debt notes with real content, in filing order, merged (corporate debt and vehicle-program debt, for example)."""
-    c = [(label, body) for label, title, body in notes if DEBT_RE.search(title) and len(body) >= 8]
+    # real content = enough sentence-length prose; an entry in an index of notes has almost none.
+    # (Counted in characters, not lines: Microsoft's debt note is 7 lines once its tables are dropped.)
+    c = [(label, body) for label, title, body in notes
+         if DEBT_RE.search(title) and sum(len(l) for l in body if len(l) >= 80) >= NOTE_MIN_PROSE]
     top = sorted(sorted(c, key=lambda x: -len(x[1]))[:k], key=lambda x: [l for l, _ in c].index(x[0]))
     if not top:
         return None

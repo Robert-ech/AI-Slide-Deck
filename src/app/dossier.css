@@ -104,3 +104,4 @@
 .combo-axis{stroke:#bccdc1;stroke-width:1;fill:none}.combo-bar{fill:#2a6670}.combo-bar-value{font-size:8px;font-weight:700;fill:#fffefa;font-variant-numeric:tabular-nums}.combo-year{font-size:7.5px;font-weight:700;fill:#788c82}
 .combo-line{stroke:#e2b483;stroke-width:1.6;fill:none;stroke-linejoin:round}.combo-point{fill:#fffefa;stroke:#c9915f;stroke-width:1.4}.combo-line-tag{fill:#fffefa}.combo-line-value{font-size:7.5px;font-weight:700;fill:#8a5f3c;font-variant-numeric:tabular-nums}.legend-line{width:10px;border-top:2px solid #c9915f}
 @media(max-width:650px){.dossier-overview{grid-template-columns:1fr;gap:4px}}
+.dossier-metric-grid.is-wide{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:650px){.dossier-metric-grid.is-wide{grid-template-columns:repeat(2,minmax(0,1fr))}}

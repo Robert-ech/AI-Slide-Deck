@@ -16,6 +16,17 @@ TYPES = (("subordinated", "subordinated notes"), ("convertible", "convertible no
          ("termloan", "term loan"), ("revolving", "revolving credit facility"), ("lineofcredit", "line of credit"),
          ("commercialpaper", "commercial paper"), ("note", "notes"), ("bond", "bonds"))
 ONE_M = 1_000_000
+# what a block is called when no instrument name says what it is: the filing's own tag
+CONCEPT_LABELS = {"UnsecuredDebt": "Unsecured debt", "SecuredDebt": "Secured debt", "SeniorNotes": "Senior notes",
+                  "SubordinatedDebt": "Subordinated debt", "ConvertibleNotesPayable": "Convertible notes",
+                  "LineOfCredit": "Line of credit", "LongTermLineOfCredit": "Line of credit",
+                  "ShortTermBorrowings": "Short-term borrowings"}
+# carrying-value adjustments some filers tag beside their notes (Walmart: "deferred loan costs, discounts,
+# fair value hedges"); notes are listed at principal, total debt is after these
+ADJUSTMENT_RE = re.compile(r"discount|issuancecost|deferredloancost|deferredfinancingcost|fairvaluehedge|unamortized",
+                           re.I)
+# parts of total funded debt that filers report on the balance sheet but rarely tag per instrument
+UNTAGGED_INPUTS = {"short_term_borrowings": "Short-term borrowings", "operating_lease_liability": "Operating lease liabilities"}
 
 
 def _words(member: str) -> str:
@@ -50,15 +61,21 @@ def _seniority(text: str) -> tuple[str | None, str | None]:
     return seniority, secured
 
 
+def _is_usd(unit) -> bool:
+    """USD facts. Pulls made before units were read from the XBRL file kept the filer's unit id ("u_usd", Microsoft)."""
+    return bool(re.fullmatch(r"(u_?|unit_?|iso4217_?)?usd", str(unit or ""), re.I))
+
+
 def _instrument_axis(dims: dict) -> str | None:
     return next((a for a in INSTRUMENT_AXES if a in dims), None)
 
 
 def _balances(rows: list[dict], on: str) -> dict:
-    """(group_key, member) -> chosen fact at date `on`: latest-filed 10-K first, then concept order."""
+    """(group_key, member) -> chosen fact at date `on`: latest-filed 10-K first, then concept order.
+    The group key is the other dimensions; the axis the member sits on is kept in the fact as "_axis"."""
     best = {}
     for r in rows:
-        if r.get("instant") != on or r["concept"] not in BALANCE_CONCEPTS or r.get("unit") != "usd" \
+        if r.get("instant") != on or r["concept"] not in BALANCE_CONCEPTS or not _is_usd(r.get("unit")) \
                 or not str(r.get("form", "")).startswith("10-K"):
             continue
         ax = _instrument_axis(r["dims"])
@@ -68,7 +85,7 @@ def _balances(rows: list[dict], on: str) -> dict:
         key = (group, r["dims"][ax])
         rank = (r.get("filed") or "", -BALANCE_CONCEPTS.index(r["concept"]))
         if key not in best or rank > best[key][0]:
-            best[key] = (rank, r)
+            best[key] = (rank, {**r, "_axis": ax})
     return {k: v[1] for k, v in best.items()}
 
 
@@ -89,6 +106,17 @@ def _is_part(member: str, members: dict) -> bool:
                for k, r in members.items())
 
 
+def line_key(group: tuple, member: str) -> str:
+    """Stable id for one instrument line at one date: its other dimensions, then its member."""
+    return "|".join([f"{a}={m}" for a, m in group] + [member])
+
+
+def lines(rows: list[dict], on: str) -> list[dict]:
+    """The instrument lines the split is built from at `on`, for a reviewer (pipeline debt_review step)."""
+    return [{"id": line_key(g, m), "member": m, "axis": r["_axis"], "other_dims": dict(g), "tag": r["concept"],
+             "value": r["value"]} for (g, m), r in sorted(_balances(rows, on).items())]
+
+
 def _rates(rows: list[dict]) -> dict:
     out = {}
     for r in sorted((r for r in rows if r["concept"] == RATE_CONCEPT), key=lambda r: r.get("filed") or ""):
@@ -98,11 +126,18 @@ def _rates(rows: list[dict]) -> dict:
     return out
 
 
-def _group_label(group: tuple, members: list[str]) -> str:
+def _group_label(group: tuple, parts: dict) -> str:
     if group:
         return " · ".join(_words(m) for _, m in group)
-    kinds = {_type(m) for m in members} - {None}
-    return kinds.pop().capitalize() if len(kinds) == 1 else "Other debt"
+    kinds = {_type(m) for m in parts}
+    if len(kinds) == 1 and None not in kinds:
+        return kinds.pop().capitalize()
+    concepts = {CONCEPT_LABELS.get(r["concept"]) for r in parts.values()}
+    return concepts.pop() if len(concepts) == 1 and None not in concepts else "Other debt"
+
+
+def _usd(v: float) -> str:
+    return f"${v / 1e9:,.2f}B" if abs(v) >= 1e9 else f"${v / 1e6:,.0f}M"
 
 
 def _unsplit(bar: dict, total, reason: str) -> dict:
@@ -124,9 +159,10 @@ def _blocks(groups: dict, rates: dict, drop_parts: bool) -> list[dict]:
         if not parts:   # e.g. every instrument is 0 (notes not yet issued): each "totals" the others
             continue
         value = sum(r["value"] for r in parts.values())
-        label = _group_label(g, list(parts))
+        # a $0 facility stays listed but does not name the block (Walmart FY2024: $0 line of credit beside $40B notes)
+        label = _group_label(g, {m: r for m, r in parts.items() if r["value"]} or parts)
         seniority, secured = _seniority(" ".join([label] + aggregates + [m for _, m in g]))
-        instruments = sorted(({"name": instrument_name(m, rates.get(m)), "member": m, "value": r["value"],
+        instruments = sorted(({"name": instrument_name(m, rates.get(m)), "member": m, "line": line_key(g, m), "value": r["value"],
                                "rate": rates.get(m), "maturity": _due(m), "tag": r["concept"], "accn": r["accn"]}
                               for m, r in parts.items()), key=lambda i: -i["value"])
         blocks.append({"name": label, "seniority": seniority, "secured": secured, "value": value,
@@ -139,6 +175,81 @@ def _blocks(groups: dict, rates: dict, drop_parts: bool) -> list[dict]:
         if len(others) >= 2 and abs(b["value"] - sum(o["value"] for o in others)) <= ONE_M:
             blocks.remove(b)
     return [b for b in blocks if b["value"] != 0]
+
+
+def _untagged(tf_inputs: dict, facts: dict) -> list[dict]:
+    """Blocks for parts of total funded debt that no instrument tag covers (e.g. commercial paper in short-term
+    borrowings). Skipped when the filing already tags short-term debt per instrument."""
+    tagged_short = any(r["_axis"] == "ShortTermDebtTypeAxis" or "commercialpaper" in m.lower() for (_, m), r in facts.items())
+    return [{"name": name, "seniority": None, "secured": None, "value": tf_inputs[k], "instruments": [], "accn": None,
+             "kind": "untagged"}
+            for k, name in UNTAGGED_INPUTS.items()
+            if (tf_inputs.get(k) or 0) > 0 and not (k == "short_term_borrowings" and tagged_short)]
+
+
+def _adjustments(rows: list[dict], on: str) -> list[dict]:
+    """Tagged carrying-value adjustments at `on` (latest 10-K), largest first."""
+    best = {}
+    for r in rows:
+        if r.get("instant") == on and _is_usd(r.get("unit")) and str(r.get("form", "")).startswith("10-K") \
+                and ADJUSTMENT_RE.search(r["concept"]) and r.get("value"):
+            if r["concept"] not in best or (r.get("filed") or "") > (best[r["concept"]].get("filed") or ""):
+                best[r["concept"]] = r
+    return sorted(best.values(), key=lambda r: -abs(r["value"]))
+
+
+def _views(facts: dict) -> list[tuple[frozenset, int]]:
+    """Ways to read the facts. A group whose members sit on two axes (Walmart: by currency on DebtInstrumentAxis
+    and one "unsecured debt" line on LongtermDebtTypeAxis) reports the same debt twice: keep one axis.
+    Returns (excluded (group, axis) pairs, members left), all axes first, then the most detailed single views."""
+    axes: dict[tuple, dict[str, int]] = {}
+    for (g, _), r in facts.items():
+        if r["value"]:
+            axes.setdefault(g, {}).setdefault(r["_axis"], 0)
+            axes[g][r["_axis"]] += 1
+    n = sum(1 for r in facts.values() if r["value"])
+    out = [(frozenset(), n)]
+    for g, by_axis in axes.items():
+        if len(by_axis) > 1:
+            for keep in by_axis:
+                drop = frozenset((g, a) for a in by_axis if a != keep)
+                out.append((drop, n - sum(by_axis[a] for a in by_axis if a != keep)))
+    return sorted(out, key=lambda v: (len(v[0]) > 0, -v[1]))
+
+
+def _best_split(facts: dict, rates: dict, total: float, tol: float, untagged: list[dict],
+                adjustments: list[dict]) -> tuple[list[dict], list[str]]:
+    """The plain split if it adds up; otherwise the first, least-changed reading that does. Each change is tried
+    only to make the split add up and kept only if it then does; `how` says which were used.
+    Order: plain; + untagged balance-sheet lines; + a tagged carrying adjustment; tranche rule; one axis per group."""
+    def adds_up(blocks):
+        return abs(total - sum(b["value"] for b in blocks)) <= tol * abs(total)
+
+    first = None
+    for drop, _ in _views(facts):
+        groups: dict[tuple, dict[str, dict]] = {}
+        for (g, member), r in facts.items():
+            if (g, r["_axis"]) not in drop:
+                groups.setdefault(g, {})[member] = r
+        for drop_parts in (False, True):
+            base = _blocks(groups, rates, drop_parts)
+            if first is None:
+                first = base
+            how = (["one reading per group (the same debt was tagged two ways)"] if drop else []) + \
+                  (["a tranche reported inside a larger note counted once"] if drop_parts else [])
+            for extra in ([], untagged) if untagged else ([],):
+                for adj in [None] + adjustments[:2]:
+                    for sign in ((-1, 1) if adj else (0,)):
+                        trial = base + extra
+                        if adj:
+                            trial = trial + [{"name": ("Less: " if sign < 0 else "Plus: ") + "discounts, issuance costs & hedges",
+                                              "seniority": None, "secured": None, "value": sign * abs(adj["value"]),
+                                              "instruments": [], "accn": adj.get("accn"), "kind": "adjustment"}]
+                        if adds_up(trial):
+                            return trial, how + ([f"{', '.join(b['name'].lower() for b in extra)} added from the balance sheet"]
+                                                 if extra else []) + (["carrying-value adjustment tagged in the 10-K applied"]
+                                                                      if adj else [])
+    return first or [], []
 
 
 def bars(ctx: Context) -> list[dict]:
@@ -164,23 +275,38 @@ def bars(ctx: Context) -> list[dict]:
             _unsplit(bar, total, f"no instrument-level debt tags in the 10-K XBRL at {on}")
             continue
 
-        groups: dict[tuple, dict[str, dict]] = {}
-        for (g, member), r in facts.items():
-            groups.setdefault(g, {})[member] = r
-        blocks = _blocks(groups, rates, drop_parts=False)
-        if abs(total - sum(b["value"] for b in blocks)) > tol * abs(total):
-            # try again treating tranches named inside a larger instrument as part of it; keep only if that adds up
-            alt = _blocks(groups, rates, drop_parts=True)
-            if abs(total - sum(b["value"] for b in alt)) <= tol * abs(total):
-                blocks = alt
+        tf = inputs.total_funded_debt(ctx, p)
+        untagged, adjustments = _untagged(tf.inputs, facts), _adjustments(rows, on)
+        blocks, how = _best_split(facts, rates, total, tol, untagged, adjustments)
+        review = ctx.store.debt_review.get(on) or {}
+        flagged = {line_key(g, m) for g, m in facts} & set(review.get("exclude") or [])
+        if flagged:
+            # a model read the same lines and named some as double counts; drop them only if the split then adds up
+            applied = False
+            if abs(total - sum(b["value"] for b in blocks)) > tol * abs(total):
+                kept = {k: r for k, r in facts.items() if line_key(*k) not in flagged}
+                alt, alt_how = _best_split(kept, rates, total, tol, untagged, adjustments)
+                if alt and abs(total - sum(b["value"] for b in alt)) <= tol * abs(total):
+                    blocks, how, applied = alt, alt_how + ["lines the model check named as double counts removed"], True
+            used = {i.get("line") for b in blocks for i in b["instruments"]}
+            adds = abs(total - sum(b["value"] for b in blocks)) <= tol * abs(total)
+            bar["review"] = {"flagged": [{"line": k, **(review.get("why") or {}).get(k, {})} for k in sorted(flagged)],
+                             "applied": applied,
+                             "agrees": adds and not (flagged & used),
+                             "note": "removed: the split then matches total debt" if applied else
+                                     "agrees with the split: these lines are already left out" if adds and not (flagged & used) else
+                                     "not applied: the split already matches total debt" if adds else
+                                     "not applied: removing them does not make the split match total debt"}
         classified = sum(b["value"] for b in blocks)
         bar["classified_sum"] = classified
         gap = total - classified
         if abs(gap) > tol * abs(total):
-            _unsplit(bar, total, f"instrument balances add up to {classified:,.0f}, not total funded debt {total:,.0f}")
+            _unsplit(bar, total, f"instrument balances add up to {_usd(classified)}, not total funded debt {_usd(total)}")
             continue
+        if how:
+            bar["adjusted"] = how
         order = {"senior": 0, None: 1, "junior": 2}
-        blocks.sort(key=lambda b: (order[b["seniority"]], -b["value"]))
+        blocks.sort(key=lambda b: (b.get("kind") is not None, b.get("kind") == "adjustment", order[b["seniority"]], -b["value"]))
         if gap > ONE_M / 2:
             blocks.append({"name": "Not classified", "seniority": None, "secured": None, "value": gap,
                            "instruments": [], "accn": None})

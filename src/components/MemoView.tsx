@@ -42,7 +42,7 @@ function PageFrame({ memo, page, title, children, total = 2 }: { memo: Memo; pag
   return <article className={`dossier-page${memo.engine ? " has-engine" : ""}`} aria-label={`Memo page ${page}: ${title}`}>
     <header className="dossier-head">
       <div className="dossier-topline"><span>FIELDNOTE <i /> COMPANY RESEARCH</span><span>DS3 CONSULTING / PRIVATE PILOT</span></div>
-      <div className="dossier-head-main"><div><span className="dossier-kicker">{page === 1 ? "FINANCIAL POSITION" : page === 2 ? "BUSINESS PERSPECTIVE" : "CREDIT DETAIL"} / 0{page}</span><h2>{title}</h2><p>{memo.company.name} <span>·</span> {memo.company.ticker} <span>·</span> {memo.periodLabel}</p></div>{/* Local integration: company logo (FMP) on every page */}{memo.engine?.logo ? <img className="engine-logo" src={memo.engine.logo} alt={`${memo.company.name} logo`} /> : null}<div className="dossier-head-side"><strong>{page}<span>/0{total}</span></strong><small>{memo.reviewStatus === "reviewed" ? "REVIEWED" : "DRAFT · ANALYST REVIEW"}</small></div></div>
+      <div className="dossier-head-main"><div><span className="dossier-kicker">{page === 1 ? "FINANCIAL POSITION" : page === 2 ? "BUSINESS PERSPECTIVE" : "CREDIT DETAIL"} / 0{page}</span><h2>{title}{/* company logo (FMP) once, right of the page 1 title (Ashley, Meeting 10) */}{page === 1 && memo.engine?.logo ? <img className="engine-logo" src={memo.engine.logo} alt={`${memo.company.name} logo`} /> : null}</h2><p>{memo.company.name} <span>·</span> {memo.company.ticker} <span>·</span> {memo.periodLabel}</p></div><div className="dossier-head-side"><strong>{page}<span>/0{total}</span></strong><small>{memo.reviewStatus === "reviewed" ? "REVIEWED" : "DRAFT · ANALYST REVIEW"}</small></div></div>
     </header>
     <div className="dossier-page-body">{children}</div>
     <footer className="dossier-foot"><span>Screening research · verify source material before use</span><span>{memo.company.ticker} / 0{page}</span></footer>
@@ -58,6 +58,8 @@ export default function MemoView({ memo }: { memo: Memo }) {
     { label: "Cash", metric: byId.get("cash") },
     { label: "Debt", metric: byId.get("debt") },
     { label: "Gross leverage", metric: byId.get("leverage") },
+    // FCCR is a regular key measure (Ashley, Meeting 10: no highlighted box, it does not deserve that much attention)
+    { label: "Fixed charge coverage", metric: byId.get("fccr") },
   ];
   const availableSlots = slots.filter(({ metric }) => metric?.value != null);
   const annual = memo.annualTrends.slice(-3).filter((point) => point.revenue !== null);
@@ -77,7 +79,6 @@ export default function MemoView({ memo }: { memo: Memo }) {
       : 0;
     return { point, x: 12 + slot * (index + 0.5), width: Math.min(56, slot * 0.58), height, marginY };
   });
-  const coverage = byId.get("fccr");
   const maturity = memo.debtMaturities?.reviewed && memo.sources.some((source) => source.id === memo.debtMaturities?.sourceId) ? memo.debtMaturities : null;
   const maturityBuckets = maturity?.buckets.filter((bucket) => [bucket.senior, bucket.junior, bucket.unclassified].some((value) => value !== null)) ?? [];
   const maturityMaximum = Math.max(1, ...maturityBuckets.map((bucket) => (bucket.senior ?? 0) + (bucket.junior ?? 0) + (bucket.unclassified ?? 0)));
@@ -120,11 +121,10 @@ export default function MemoView({ memo }: { memo: Memo }) {
       {memo.company.description && memo.company.descriptionSourceId && <section className="dossier-overview" aria-label="Business overview"><span>BUSINESS OVERVIEW</span><p>{memo.company.description} <Citation ids={[memo.company.descriptionSourceId]} sources={memo.sources} /></p></section>}
       <EngineCheckAlert engine={memo.engine} />
       <div className="dossier-section-title"><span>01 / KEY MEASURES</span><p>Provisional priority · awaiting Ashley&apos;s ranking</p></div>
-      <div className="dossier-metric-grid">{availableSlots.map(({ label, metric }) => <div className={`dossier-metric${metric?.status === "estimated" ? " engine-estimated" : ""}`} key={label}>
+      <div className={`dossier-metric-grid${availableSlots.length > 6 ? " is-wide" : ""}`}>{availableSlots.map(({ label, metric }) => <div className={`dossier-metric${metric?.status === "estimated" ? " engine-estimated" : ""}`} key={label}>
         <span>{label}</span><strong>{metricValue(metric)}</strong><small>{metric?.period}</small>
         {metric && <Citation ids={factSources(metric.inputFactIds, memo.facts)} sources={memo.sources} />}
       </div>)}</div>
-      {coverage?.value != null && <div className="dossier-coverage"><div><span>IMPORTANT FOR CREDIT</span><strong>Fixed charge coverage</strong></div><div><b>{metricValue(coverage)}</b><small>{coverage.period}</small></div></div>}
       <div className="dossier-chart-grid">
         {annual.length > 0 && <section className="dossier-panel revenue-panel" aria-label="Annual revenue and gross margin trend"><div className="dossier-panel-head"><div><span>02 / OPERATING TREND</span><h3>{completeMarginTrend ? "Revenue & gross margin" : "Revenue trend"}</h3></div><span className="panel-period">ANNUAL</span></div>
           <div className="dossier-revenue-combo"><svg viewBox="0 0 300 148" role="img" aria-label={`Revenue${completeMarginTrend ? " and gross margin" : ""}: ${annual.map((point) => `${point.period} ${money(point.revenue)}${completeMarginTrend ? `, ${point.grossMargin!.toFixed(1)} percent` : ""}`).join("; ")}`}>

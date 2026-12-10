@@ -33,7 +33,7 @@ def _raw_dir() -> Path | None:
 
 RAW = _raw_dir()
 needs_raw = pytest.mark.skipif(RAW is None, reason="no raw SEC JSON fixtures (set PIPELINE_RAW_DIR)")
-OFFLINE = ["--skip-context", "--skip-reputation", "--skip-logo"]
+OFFLINE = ["--skip-context", "--skip-reputation", "--skip-logo", "--skip-debt-review"]
 
 
 @pytest.fixture(autouse=True)
@@ -42,6 +42,15 @@ def _no_network_logo(monkeypatch):
     def offline(url, timeout):
         raise OSError("network disabled in tests")
     monkeypatch.setattr(run, "_http_get", offline)
+
+
+@pytest.fixture(autouse=True)
+def _no_llm_debt_review(monkeypatch, tmp_path_factory):
+    """Tests never call the LLM: the debt review step gets a stand-in that names nothing."""
+    stub = tmp_path_factory.mktemp("stub") / "debt_review_stub.py"
+    stub.write_text("import json, sys\nout = sys.argv[sys.argv.index('--out') + 1]\n"
+                    "open(out, 'w').write(json.dumps({'skipped': 'tests'}))\nprint('skipped')\n")
+    monkeypatch.setitem(run.SCRIPTS, "debt_review", stub)
 
 
 def _main(*args) -> int:
@@ -172,7 +181,7 @@ def test_optional_failures_recorded_bundle_written(tmp_path, monkeypatch):
     assert m["steps"]["source_check"]["ok"] is False and m["steps"]["cross_check"]["ok"] is False
     assert not (b / "context.json").exists() and not (b / "cross_check.json").exists()
     assert json.loads((b / "reputation.json").read_text())["reputation_flag"]["value"] == "low"
-    assert sorted(p.name for p in b.iterdir()) == ["manifest.json", "metrics.json", "raw.json",
+    assert sorted(p.name for p in b.iterdir()) == ["debt_review.json", "manifest.json", "metrics.json", "raw.json",
                                                    "report.html", "reputation.json"]   # scratch dir removed
 
 
@@ -378,3 +387,19 @@ def test_reputation_retried_after_a_bad_news_feed(tmp_path, monkeypatch):
     assert m["steps"]["reputation"]["ok"] is True
     assert m["steps"]["reputation"]["output"].startswith("(attempt 2 of 3)")
     assert counter.read_text() == "2"
+
+
+@needs_raw
+def test_debt_review_flags_rerun_engine(tmp_path, monkeypatch):
+    # stand-in reviewer names one line; the engine re-runs with it and the bundle keeps a valid metrics.json
+    stub = _script(tmp_path / "review.py", (
+        "import json, sys\nout = sys.argv[sys.argv.index('--out') + 1]\n"
+        "open(out, 'w').write(json.dumps({'model': 'stub', 'years': {'2099-01-01': {'exclude': ['X'], 'why': {}}}}))\n"))
+    monkeypatch.setitem(run.SCRIPTS, "debt_review", stub)
+    rc = _main("BBWI", "--raw", RAW / "BBWI.json", "--skip-context", "--skip-reputation", "--skip-logo",
+               "--bundles-dir", tmp_path / "b")
+    assert rc == 0
+    m = json.loads((tmp_path / "b" / "BBWI" / "manifest.json").read_text())
+    assert m["steps"]["debt_review"]["ok"] is True and "engine re-run" in m["steps"]["debt_review"]["output"]
+    assert json.loads((tmp_path / "b" / "BBWI" / "metrics.json").read_text())["company"]["ticker"] == "BBWI"
+    assert not (tmp_path / "b" / "BBWI" / "metrics.reviewed.json").exists()

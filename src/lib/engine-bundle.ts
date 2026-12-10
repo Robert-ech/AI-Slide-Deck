@@ -163,7 +163,7 @@ export function runPipeline(ticker: string, root = process.cwd()): Promise<strin
 }
 
 /** Must match PIPELINE_VERSION in pipeline/run.py. */
-export const PIPELINE_VERSION = 2;
+export const PIPELINE_VERSION = 3;
 
 /** A bundle is rebuilt when an older pipeline made it, or when it is older than ENGINE_BUNDLE_MAX_AGE_HOURS (default 24). */
 export function bundleIsStale(bundle: EngineBundle, now = Date.now()): boolean {
@@ -433,16 +433,21 @@ export function bundleToMemoParts(input: EngineBundle): MemoParts {
   if (mat.length) {
     const matSources = mapSources(Object.values(m.metrics.maturities ?? {}).flatMap((v) => v.sources));
     const failed = m.checks.find((c) => c.name === "maturities_match_debt" && !c.passed);
-    // Seniority per year is not reported, so every bucket is unclassified unless the 10-K says all of it ranks the same:
-    // its debt note states the notes are senior unsecured obligations (Alphabet), nothing is subordinated, and the
-    // same year's debt split holds notes only. Otherwise the bars stay unclassified.
+    // Seniority per year is not reported, so every bucket is unclassified unless the 10-K says all of it ranks the same,
+    // and nothing in its debt note is subordinated. Either the note says its debt is senior unsecured (Microsoft: "Debt in
+    // the table above is comprised of senior unsecured obligations"), or it says its notes are (Alphabet) and that year's
+    // long-term debt split holds notes only. Otherwise the bars stay unclassified.
     const asOf = periodEnd.get(headline) ?? headline;
     const debtNote = bundle.context?.filing_text?.find((e) => e.topic === "debt_note" && e.form === "10-K" && e.period_end === asOf);
     const split = (m.series.debt_composition ?? []).find((y) => y.label === headline);
-    const notesOnly = split?.status === "ok" && split.segments.length > 0
-      && split.segments.every((seg) => seg.instruments.length > 0 && seg.instruments.every((i) => /notes?member$/i.test(i.member ?? "")));
-    const allSenior = Boolean(debtNote && notesOnly && !/subordinat|junior/i.test(debtNote.text)
-      && /(?:^|[.;]\s+)(?:the|all(?: of)?(?: our| the)?|our) (?:outstanding )?notes(?: in the tables? above| outstanding)? are (?:our |all )?(?:general )?senior,? unsecured obligations/i.test(debtNote.text));
+    const longTermBlocks = split?.segments.filter((seg) => !seg.kind) ?? [];
+    const notesOnly = split?.status === "ok" && longTermBlocks.length > 0
+      && longTermBlocks.every((seg) => seg.instruments.length > 0 && seg.instruments.every((i) => /notes?member$/i.test(i.member ?? "")));
+    const seniorStatement = debtNote && !/subordinat|junior/i.test(debtNote.text)
+      ? /(?:^|[.;]\s+)(?:the |all (?:of )?(?:our |the )?|our )?(?:outstanding )?(notes|debt)(?: in the tables? above| outstanding)? (?:are|is) (?:comprised of |composed of |all )?(?:our )?(?:general )?senior,? unsecured obligations/i.exec(debtNote.text)
+      : null;
+    const seniorOf = seniorStatement?.[1].toLowerCase();
+    const allSenior = seniorOf === "debt" || (seniorOf === "notes" && notesOnly);
     if (matSources.length) debtMaturities = {
       asOf, currency: "USD", scale: "millions",
       basis: "Scheduled principal repayments reported in the 10-K (XBRL)", sourceId: matSources[0], reviewed: true,
@@ -451,7 +456,7 @@ export function bundleToMemoParts(input: EngineBundle): MemoParts {
         senior: allSenior ? (b.value as number) / 1e6 : null, junior: null,
         unclassified: allSenior ? null : (b.value as number) / 1e6,
       })),
-      ...(allSenior ? { seniorityNote: "Shown as senior: the 10-K states all notes are senior unsecured obligations ranking equally.",
+      ...(allSenior ? { seniorityNote: `Shown as senior: the 10-K states ${seniorOf === "debt" ? "its long-term debt is" : "all notes are"} senior unsecured obligations ranking equally.`,
         senioritySourceId: `ctx:${ticker}:${debtNote!.id}` } : {}),
       ...(failed ? { note: `Does not reconcile to long-term debt (${humanizeDetail(failed.detail)}).` } : {}),
     };

@@ -29,6 +29,8 @@ class FactStore:
         self.fmp = raw.get("fmp")
         self.filings = raw.get("filings", [])
         self.debt_instruments = raw.get("debt_instruments")   # None = not pulled; [] = pulled, nothing tagged
+        # optional second opinion on the debt split (pipeline debt_review step): {period_end: {"exclude": [...], ...}}
+        self.debt_review = (raw.get("debt_review") or {}).get("years") or {}
         self._rank = {item: {t: i for i, t in enumerate(ts)} for item, ts in tags.items()}
         # (item, start, end) -> list of Facts in the right unit with a known tag
         self._rows: dict[tuple, list[Fact]] = {}

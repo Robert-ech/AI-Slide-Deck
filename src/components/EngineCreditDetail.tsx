@@ -15,6 +15,11 @@ function money(value: number): string {
   return `${sign}$${Math.round(v).toLocaleString()}`;
 }
 
+/** Width base for a split bar: drawn blocks only (a negative "Less: discounts..." line is listed, not drawn). */
+function positiveSum(segments: { value: number | null }[]): number {
+  return Math.max(1, segments.reduce((sum, s) => sum + Math.max(0, s.value ?? 0), 0));
+}
+
 export function formatCell(cell: Pick<CreditCell, "value" | "unit"> & { status?: CreditCell["status"] }, key = ""): string {
   if (cell.status === "not_meaningful") return "n.m.";
   if (cell.status === "not_applicable") return "n/a";
@@ -86,11 +91,13 @@ export default function EngineCreditDetail({ memo }: { memo: Memo }) {
         {engine.debtComposition.length ? engine.debtComposition.map((year) => <div className="engine-debt-row" key={year.label}>
           <span>{year.label}</span>
           {year.status === "ok" && year.total ? <div className="engine-debt-track" style={{ width: `${Math.max(8, year.total / debtMax * 100)}%` }}>
-            {year.segments.filter((s) => (s.value ?? 0) > 0).map((s, i) => <i key={`${s.name}-${i}`} className={SENIORITY_CLASS[s.seniority ?? ""] ?? "seg-unstated"} style={{ width: `${(s.value as number) / year.total! * 100}%` }}
+            {year.segments.filter((s) => (s.value ?? 0) > 0).map((s, i) => <i key={`${s.name}-${i}`} className={SENIORITY_CLASS[s.seniority ?? ""] ?? "seg-unstated"} style={{ width: `${(s.value as number) / positiveSum(year.segments) * 100}%` }}
               title={`${s.name}: ${money(s.value as number)} · seniority ${s.seniority ?? "not stated"}${s.secured === true ? " · secured" : s.secured === false ? " · unsecured" : ""}\n${s.instruments.map((x) => `${x.name}${x.value != null ? ` ${money(x.value)}` : ""}`).join("\n")}`} />)}
           </div> : <em className="engine-na">Not split{year.reason ? ` · ${year.reason}` : ""}</em>}
           <b>{year.total ? money(year.total) : ""}<Cite ids={year.sourceIds} sources={memo.sources} /></b>
-          {year.status === "ok" && year.total ? <small>{year.segments.filter((s) => (s.value ?? 0) > 0).map((s) => `${s.seniority === "senior" ? "Senior" : s.seniority === "junior" ? "Subordinated" : "Not stated"}: ${s.name} ${money(s.value as number)}`).join(" · ")}</small> : null}
+          {year.status === "ok" && year.total ? <small>{year.segments.filter((s) => (s.value ?? 0) !== 0).map((s) => (s.value as number) < 0 ? `${s.name} −${money(-(s.value as number))}` : `${s.seniority === "senior" ? "Senior" : s.seniority === "junior" ? "Subordinated" : "Not stated"}: ${s.name} ${money(s.value as number)}`).join(" · ")}</small> : null}
+          {year.adjusted?.length ? <small className="engine-debt-how">How it adds up: {year.adjusted.join("; ")}.</small> : null}
+          {year.review?.flagged.length && !year.review.agrees ? <small className="engine-debt-how">Model check flagged {year.review.flagged.map((f) => f.line.split("|").pop()!.replace(/Member$/, "")).join(", ")}: {year.review.note}.</small> : null}
         </div>) : <p className="dossier-empty-data">N/A · The engine produced no debt split.</p>}
         {engine.debtComposition.some((y) => y.status === "ok") && engine.debtComposition.filter((y) => y.status === "ok").every((y) => y.segments.every((s) => !s.seniority)) &&
           <p className="engine-debt-note">The 10-K does not label this debt senior or subordinated, so it is shown as “not stated” rather than guessed.</p>}
