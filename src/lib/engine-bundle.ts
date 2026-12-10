@@ -307,7 +307,7 @@ function fySortKey(label: string): string {
 // ---------------------------------------------------------------- conversion
 
 export type MemoParts = {
-  company: { name: string; ticker: string; cik: string; description?: string; kind: "public" };
+  company: { name: string; ticker: string; cik: string; description?: string; descriptionSourceId?: string; kind: "public" };
   periodLabel: string;
   facts: FinancialFact[];
   metrics: Metric[];
@@ -433,13 +433,26 @@ export function bundleToMemoParts(input: EngineBundle): MemoParts {
   if (mat.length) {
     const matSources = mapSources(Object.values(m.metrics.maturities ?? {}).flatMap((v) => v.sources));
     const failed = m.checks.find((c) => c.name === "maturities_match_debt" && !c.passed);
+    // Seniority per year is not reported, so every bucket is unclassified unless the 10-K says all of it ranks the same:
+    // its debt note states the notes are senior unsecured obligations (Alphabet), nothing is subordinated, and the
+    // same year's debt split holds notes only. Otherwise the bars stay unclassified.
+    const asOf = periodEnd.get(headline) ?? headline;
+    const debtNote = bundle.context?.filing_text?.find((e) => e.topic === "debt_note" && e.form === "10-K" && e.period_end === asOf);
+    const split = (m.series.debt_composition ?? []).find((y) => y.label === headline);
+    const notesOnly = split?.status === "ok" && split.segments.length > 0
+      && split.segments.every((seg) => seg.instruments.length > 0 && seg.instruments.every((i) => /notes?member$/i.test(i.member ?? "")));
+    const allSenior = Boolean(debtNote && notesOnly && !/subordinat|junior/i.test(debtNote.text)
+      && /(?:^|[.;]\s+)(?:the|all(?: of)?(?: our| the)?|our) (?:outstanding )?notes(?: in the tables? above| outstanding)? are (?:our |all )?(?:general )?senior,? unsecured obligations/i.test(debtNote.text));
     if (matSources.length) debtMaturities = {
-      asOf: periodEnd.get(headline) ?? headline, currency: "USD", scale: "millions",
+      asOf, currency: "USD", scale: "millions",
       basis: "Scheduled principal repayments reported in the 10-K (XBRL)", sourceId: matSources[0], reviewed: true,
       buckets: mat.map((b) => ({
         label: b.label, fiscalYear: /^FY(\d{4})$/.test(b.label) ? Number(b.label.slice(2)) : null,
-        senior: null, junior: null, unclassified: (b.value as number) / 1e6,
+        senior: allSenior ? (b.value as number) / 1e6 : null, junior: null,
+        unclassified: allSenior ? null : (b.value as number) / 1e6,
       })),
+      ...(allSenior ? { seniorityNote: "Shown as senior: the 10-K states all notes are senior unsecured obligations ranking equally.",
+        senioritySourceId: `ctx:${ticker}:${debtNote!.id}` } : {}),
       ...(failed ? { note: `Does not reconcile to long-term debt (${humanizeDetail(failed.detail)}).` } : {}),
     };
   }
@@ -542,11 +555,17 @@ export function bundleToMemoParts(input: EngineBundle): MemoParts {
     ...y, sourceIds: mapSources(Object.values(m.metrics.total_funded_debt ?? {}).length ? (m.metrics.total_funded_debt[y.label]?.sources ?? []) : []),
   }));
 
+  const overviewSourceId = [`ctx:${ticker}:business_overview_10-k`, `ctx:${ticker}:business_overview_10-q`].find((id) => sourceById.has(id));
   const failedSteps = Object.entries(bundle.manifest?.steps ?? {}).filter(([, s]) => !s.ok).map(([name]) => name);
   if (input.staleNote) warnings.unshift(input.staleNote);
 
   return {
-    company: { name: m.company.name, ticker, cik: m.company.cik, description: m.company.sic_description, kind: "public" },
+    company: {
+      name: m.company.name, ticker, cik: m.company.cik, kind: "public",
+      // What the company does: opening sentences of the 10-K business overview (context.py), else the SIC label.
+      description: bundle.context?.company?.description || m.company.sic_description,
+      ...(bundle.context?.company?.description && overviewSourceId ? { descriptionSourceId: overviewSourceId } : {}),
+    },
     periodLabel: labels[headline] ?? headline,
     facts, metrics, annualTrends, quarterlyTrends: [], sources, debtMaturities, warnings,
     engine: {

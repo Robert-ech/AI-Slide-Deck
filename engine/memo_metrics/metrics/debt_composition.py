@@ -80,6 +80,15 @@ def _is_subtotal(member: str, members: dict) -> bool:
     return bool(parts) and abs(members[member]["value"] - sum(parts)) <= ONE_M
 
 
+def _is_part(member: str, members: dict) -> bool:
+    """A member whose name extends another member's name and is smaller than it is one tranche reported inside
+    that member, not more debt (Alphabet: A2025USDNotesFloatingRateDueIn2028 $0.5B sits inside A2025USDNotes
+    $22.5B). Only applied when counting it separately leaves the split not adding up (see bars)."""
+    value = members[member]["value"]
+    return any(k != member and member.startswith(re.sub(r"Member$", "", k)) and value < r["value"]
+               for k, r in members.items())
+
+
 def _rates(rows: list[dict]) -> dict:
     out = {}
     for r in sorted((r for r in rows if r["concept"] == RATE_CONCEPT), key=lambda r: r.get("filed") or ""):
@@ -101,6 +110,35 @@ def _unsplit(bar: dict, total, reason: str) -> dict:
                segments=[] if not total else [{"name": "Not split", "seniority": None, "secured": None,
                                                 "value": total, "instruments": [], "accn": None}])
     return bar
+
+
+def _blocks(groups: dict, rates: dict, drop_parts: bool) -> list[dict]:
+    blocks = []
+    for g, members in groups.items():
+        aggregates = [m for m, r in members.items() if (len(members) >= 3 and
+                      abs(r["value"] - sum(o["value"] for k, o in members.items() if k != m)) <= ONE_M)
+                      or _is_subtotal(m, members)]
+        parts = {m: r for m, r in members.items() if m not in aggregates}
+        if drop_parts:
+            parts = {m: r for m, r in parts.items() if not _is_part(m, parts)}
+        if not parts:   # e.g. every instrument is 0 (notes not yet issued): each "totals" the others
+            continue
+        value = sum(r["value"] for r in parts.values())
+        label = _group_label(g, list(parts))
+        seniority, secured = _seniority(" ".join([label] + aggregates + [m for _, m in g]))
+        instruments = sorted(({"name": instrument_name(m, rates.get(m)), "member": m, "value": r["value"],
+                               "rate": rates.get(m), "maturity": _due(m), "tag": r["concept"], "accn": r["accn"]}
+                              for m, r in parts.items()), key=lambda i: -i["value"])
+        blocks.append({"name": label, "seniority": seniority, "secured": secured, "value": value,
+                       "instruments": instruments,
+                       "accn": max(parts.values(), key=lambda r: r.get("filed") or "")["accn"]})
+
+    # a whole group that just totals other groups (e.g. a debt-type summary row) is an aggregate too
+    for b in list(blocks):
+        others = [o for o in blocks if o is not b]
+        if len(others) >= 2 and abs(b["value"] - sum(o["value"] for o in others)) <= ONE_M:
+            blocks.remove(b)
+    return [b for b in blocks if b["value"] != 0]
 
 
 def bars(ctx: Context) -> list[dict]:
@@ -129,30 +167,12 @@ def bars(ctx: Context) -> list[dict]:
         groups: dict[tuple, dict[str, dict]] = {}
         for (g, member), r in facts.items():
             groups.setdefault(g, {})[member] = r
-        blocks = []
-        for g, members in groups.items():
-            aggregates = [m for m, r in members.items() if (len(members) >= 3 and
-                          abs(r["value"] - sum(o["value"] for k, o in members.items() if k != m)) <= ONE_M)
-                          or _is_subtotal(m, members)]
-            parts = {m: r for m, r in members.items() if m not in aggregates}
-            if not parts:   # e.g. every instrument is 0 (notes not yet issued): each "totals" the others
-                continue
-            value = sum(r["value"] for r in parts.values())
-            label = _group_label(g, list(parts))
-            seniority, secured = _seniority(" ".join([label] + aggregates + [m for _, m in g]))
-            instruments = sorted(({"name": instrument_name(m, rates.get(m)), "member": m, "value": r["value"],
-                                   "rate": rates.get(m), "maturity": _due(m), "tag": r["concept"], "accn": r["accn"]}
-                                  for m, r in parts.items()), key=lambda i: -i["value"])
-            blocks.append({"name": label, "seniority": seniority, "secured": secured, "value": value,
-                           "instruments": instruments,
-                           "accn": max(parts.values(), key=lambda r: r.get("filed") or "")["accn"]})
-
-        # a whole group that just totals other groups (e.g. a debt-type summary row) is an aggregate too
-        for b in list(blocks):
-            others = [o for o in blocks if o is not b]
-            if len(others) >= 2 and abs(b["value"] - sum(o["value"] for o in others)) <= ONE_M:
-                blocks.remove(b)
-        blocks = [b for b in blocks if b["value"] != 0]
+        blocks = _blocks(groups, rates, drop_parts=False)
+        if abs(total - sum(b["value"] for b in blocks)) > tol * abs(total):
+            # try again treating tranches named inside a larger instrument as part of it; keep only if that adds up
+            alt = _blocks(groups, rates, drop_parts=True)
+            if abs(total - sum(b["value"] for b in alt)) <= tol * abs(total):
+                blocks = alt
         classified = sum(b["value"] for b in blocks)
         bar["classified_sum"] = classified
         gap = total - classified

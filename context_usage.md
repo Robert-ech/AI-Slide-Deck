@@ -28,11 +28,12 @@ It prints the company, the number of excerpts and the topics found, and warns ab
 ## Output
 
 ```
-{"company": {"name", "ticker", "cik", "industry"},
+{"company": {"name", "ticker", "cik", "industry", "description"},
  "filing_text": [{"id", "topic", "supports", "form", "period_end", "filed", "accession", "section", "filing", "text"}]}
 ```
 
 - `industry` is the SEC's SIC description (can be broad: Alphabet is "Services-Computer Programming, Data Processing, Etc."). Use `business_overview` for what the company does.
+- `description` is the opening sentences of the 10-K business overview (verbatim, up to 500 characters), for a one-line "what the company does" under the company name. It skips openers that do not describe the company (e.g. Alphabet's founders' quote). `null` if there is no overview.
 - `business_overview`, `competition` and `key_risks` come from the 10-K only (Items 1 and 1A). `key_risks` is usually the risk statements, not the paragraphs under them.
 - `supports` lists the metric names the excerpt explains (for example `interest_expense`), so the LLM can pair an excerpt with a metric. It is empty for `key_risks` and `recent_developments`.
 - `filing` is the URL of the source document, for citations. `filed` is its filing date and `accession` its SEC accession number.

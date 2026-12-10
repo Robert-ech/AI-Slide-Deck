@@ -93,3 +93,15 @@ def test_split_that_falls_back_is_not_a_failed_check():
                                if r["dims"].get("DebtInstrumentAxis") != "FixedRate6625NotesDueOctober2030Member"]
     out = compute_metrics(raw)
     assert not [c for c in out["checks"] if c["name"] == "debt_blocks_match_total" and not c["passed"]]
+
+
+def test_tranche_inside_larger_note_is_not_counted_twice():
+    # Alphabet FY2025: the $0.5B floating-rate notes are one tranche of the $22.5B 2025 USD notes
+    from memo_metrics.metrics.debt_composition import _blocks
+    def row(v):
+        return {"value": v, "concept": "DebtInstrumentCarryingAmount", "accn": "a", "filed": "2026-02-05"}
+    groups = {(): {"A2016NotesMember": row(2_000_000_000), "A2020NotesMember": row(9_000_000_000),
+                   "A2025USDNotesMember": row(22_500_000_000), "A2025EuroNotesMember": row(15_585_000_000),
+                   "A2025USDNotesFloatingRateDueIn2028Member": row(500_000_000)}}
+    assert sum(b["value"] for b in _blocks(groups, {}, drop_parts=False)) == 49_585_000_000
+    assert sum(b["value"] for b in _blocks(groups, {}, drop_parts=True)) == 49_085_000_000

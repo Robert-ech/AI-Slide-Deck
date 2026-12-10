@@ -51,7 +51,7 @@ export type EngineMetricsFile = {
 
 /** Saksham's context.py output. */
 export type ContextFile = {
-  company: { name: string; ticker: string; cik: string };
+  company: { name: string; ticker: string; cik: string; industry?: string | null; description?: string | null };
   filing_text: { id: string; topic: string; supports: string[]; form: string; period_end: string; section: string; filing: string; text: string }[];
 };
 
