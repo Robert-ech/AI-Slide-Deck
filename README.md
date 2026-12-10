@@ -42,3 +42,17 @@ The repository is public; do not commit confidential evidence bundles. .gitignor
 Before setting IBISWORLD_LICENSE_CONFIRMED=true, verify that your account permits API retrieval and local display of the chosen report. Licensed text is excluded from OpenAI prompts. A public source link added by an analyst is a citation to review, not automated verification of its contents.
 
 The FY2026 pilot previews are dated examples, not live filing refreshes. SEC requests may return HTTP 403 in some environments even with a valid user agent; use the official JSON import path then. Ashley's metric ranking, fixed-charge-coverage definition, and writing examples remain review items.
+
+## Standalone presentation demo
+
+The self-contained **DS3 × J.P. Morgan frontend demo** lives in [`frontend/`](frontend/). It uses the same dated Walmart and Microsoft FY2026 pilot examples, needs no credentials, and does not make live research requests. Run it separately from the analyst workbench:
+
+~~~sh
+cd frontend
+npm ci
+npm run dev
+~~~
+
+For a static production preview, run `npm run build` and `npm start` in `frontend/`; the preview server defaults to `http://127.0.0.1:8767`. The root workbench is the functional memo-generation prototype, while the frontend folder is the presentation preview. The two interfaces are not wired together. The J.P. Morgan wordmark assets in `frontend/public/brand/` are for this project demo and remain the owner's trademarks.
+
+The Python data-collection scripts on `main` (`source_check.py`, `context.py`, and `reputation.py`) are separate from both web interfaces. Review their outputs before using them as memo evidence; no automatic transfer into the workbench is implemented.

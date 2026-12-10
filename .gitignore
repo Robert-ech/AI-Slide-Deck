@@ -1,5 +1,8 @@
 node_modules/
 .next/
+frontend/node_modules/
+frontend/.next/
+frontend/out/
 data/
 reports/
 exports/
@@ -7,12 +10,14 @@ output/
 *.sqlite
 *.sqlite-*
 .env
+.env.*
+!.env.example
 output_*.json
 context_*.json
 *.htm
-.env.*
-!.env.example
 *.log
-tsconfig.tsbuildinfo
+*.tsbuildinfo
 .DS_Store
 .playwright-cli/
+__pycache__/
+*.pyc
