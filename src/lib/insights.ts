@@ -43,7 +43,7 @@ export function fallbackInsights(
       text: `Cash and equivalents were $${(cash.value / 1e9).toFixed(1)}B at ${cash.period}. Available credit facilities and restrictions require separate review.`,
       evidenceIds: cashEvidence, reviewed: false,
     });
-  for (const source of sources.filter((item) => item.access === "public" && item.note && item.publishedAt).slice(0, 2)) {
+  for (const source of sources.filter((item) => item.access === "public" && item.kind !== "filing" && item.note && item.publishedAt).slice(0, 2)) {
     insights.push({
       id: crypto.randomUUID(), kind: "context", text: `${source.note!.trim()} (${source.publishedAt})`,
       evidenceIds: [source.id], reviewed: false,

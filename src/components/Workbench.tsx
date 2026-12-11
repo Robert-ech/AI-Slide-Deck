@@ -7,6 +7,8 @@ import type { Insight, Memo, PublicSourceInput, Source } from "@/lib/types";
 
 // Pilot preview buttons ("Preview Walmart memo") hidden for now; set to true to show them again.
 const SHOW_PILOT_PREVIEW = false;
+// "Input your own info" (private-company JSON handoff) hidden for now; set to true to show it again.
+const SHOW_PRIVATE_IMPORT = false;
 
 type Saved = Pick<Memo, "id" | "generatedAt" | "company" | "reviewStatus">;
 type NewsCandidate = { title: string; url: string; publishedAt: string; domain: string };
@@ -51,8 +53,6 @@ export default function Workbench() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [reportCode, setReportCode] = useState("");
-  const [factsFile, setFactsFile] = useState<File | null>(null);
-  const [submissionsFile, setSubmissionsFile] = useState<File | null>(null);
   const [maturityRows, setMaturityRows] = useState<MaturityRow[]>([blankMaturityRow()]);
   const [privatePayload, setPrivatePayload] = useState("");
 
@@ -118,17 +118,6 @@ export default function Workbench() {
     finally { setBusy(null); }
   }
 
-  async function openMemo(id: string) {
-    setBusy("Opening memo"); setError(null);
-    try {
-      const response = await fetch(`/api/memos/${id}`);
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not open memo.");
-      setMemo(result.memo); setReportCode(result.memo.industry?.reportCode || "");
-    } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not open memo."); }
-    finally { setBusy(null); }
-  }
-
   async function openPilot(pilot: "WMT" | "MSFT") {
     setBusy("Opening design reference"); setError(null);
     try {
@@ -138,24 +127,6 @@ export default function Workbench() {
       setMemo(result.memo); setTicker(pilot); setSelectedTicker(pilot); setCompanyName(result.memo.company.name);
       setNotice("This is a manually verified FY2026 design reference. Generate a new memo for the latest filings.");
     } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not open pilot."); }
-    finally { setBusy(null); }
-  }
-
-  async function importSecFiles() {
-    if (!factsFile || !submissionsFile) { setError("Choose both SEC JSON files first."); return; }
-    setBusy("Importing SEC files"); setError(null);
-    try {
-      const form = new FormData();
-      form.append("ticker", selectedTicker ?? ticker);
-      form.append("facts", factsFile);
-      form.append("submissions", submissionsFile);
-      const response = await fetch("/api/import/sec", { method: "POST", body: form });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "SEC import failed.");
-      // Local integration: memos are built from the metrics pipeline, which pulls from SEC itself.
-      setNotice(`Official SEC JSON imported for ${result.ticker}. Note: memos in this build use the metrics pipeline (python3 pipeline/run.py ${result.ticker}), not these files.`);
-      setFactsFile(null); setSubmissionsFile(null);
-    } catch (caught) { setError(caught instanceof Error ? caught.message : "SEC import failed."); }
     finally { setBusy(null); }
   }
 
@@ -343,7 +314,6 @@ export default function Workbench() {
   function updateMaturityRow(index: number, field: keyof MaturityRow, value: string) {
     setMaturityRows((current) => current.map((row, itemIndex) => itemIndex === index ? { ...row, [field]: value } : row));
   }
-  function sourceLabel(source: Source): string { return `${source.title}${source.publishedAt ? ` · ${source.publishedAt}` : ""}`; }
   const reviewReady = Boolean(memo?.insights.length) && (memo?.company.kind !== "private" || memo.sources.every((source) => source.reviewed === true)) && (memo?.insights.every((insight) => insight.reviewed && insight.evidenceIds.length > 0 && insight.evidenceIds.every((id) => {
     const source = memo.sources.find((item) => item.id === id);
     return Boolean(source && (source.kind === "filing" && source.provenance !== "analyst-supplied" || source.reviewed === true));
@@ -353,8 +323,6 @@ export default function Workbench() {
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark">F<span>·</span></span><div><strong>FIELDNOTE</strong><small>CREDIT RESEARCH STUDIO</small></div></div>
       <div className="sidebar-rule" />
-      <div className="sidebar-section-label">WORKSPACE <span>01 / LOCAL</span></div>
-      <div className="side-intro"><h2>Understand the company,<br /><em>then the numbers.</em></h2><p>Turn collected public or private-company evidence into a cited two-page draft.</p></div>
 
       <div className="side-block"><div className="side-block-heading"><span>01</span><h3>Choose a company</h3></div>
         <label htmlFor="ticker">COMPANY NAME OR TICKER</label><div className="ticker-box"><input id="ticker" role="combobox" aria-autocomplete="list" aria-expanded={suggestions.length > 0} aria-controls="company-suggestions" aria-activedescendant={activeSuggestion >= 0 ? `company-option-${suggestions[activeSuggestion]?.ticker}` : undefined} value={ticker} onChange={(event) => { setTicker(event.target.value); setSelectedTicker(null); }} onKeyDown={(event) => {
@@ -368,7 +336,6 @@ export default function Workbench() {
         {SHOW_PILOT_PREVIEW && <div className="pilot-preview"><button onClick={() => openPilot("WMT")}>Preview Walmart memo ↗</button><button onClick={() => openPilot("MSFT")}>Preview Microsoft memo ↗</button></div>}
       </div>
 
-      {(selectedTicker === "WMT" || selectedTicker === "MSFT") && <details className="import-box"><summary>SEC access blocked? Import JSON locally</summary><p>Download the official companyfacts and submissions JSON for the selected pilot in your browser, then add both files here. They stay on this computer.</p><div className="import-links"><a href={`https://data.sec.gov/api/xbrl/companyfacts/CIK${selectedTicker === "MSFT" ? "0000789019" : "0000104169"}.json`} target="_blank" rel="noreferrer">Company facts ↗</a><a href={`https://data.sec.gov/submissions/CIK${selectedTicker === "MSFT" ? "0000789019" : "0000104169"}.json`} target="_blank" rel="noreferrer">Submissions ↗</a></div><label>COMPANY FACTS JSON<input type="file" accept=".json,application/json" onChange={(event) => setFactsFile(event.target.files?.[0] ?? null)} /></label><label>SUBMISSIONS JSON<input type="file" accept=".json,application/json" onChange={(event) => setSubmissionsFile(event.target.files?.[0] ?? null)} /></label><button onClick={importSecFiles} disabled={Boolean(busy) || !factsFile || !submissionsFile}>Import for {selectedTicker}</button></details>}
 
       <div className="side-block"><div className="side-block-heading"><span>02</span><h3>Add public context</h3></div>
         <p className="side-hint">Article titles are candidates. Add a short verified note before using one in commentary.</p>
@@ -388,7 +355,7 @@ export default function Workbench() {
       </div>
 
       <button className="generate-button" onClick={generate} disabled={Boolean(busy)}><span>{busy ?? "Generate draft memo"}</span><span>↗</span></button>
-      <details className="private-handoff"><summary>Private company · Team 1 handoff</summary>
+      {SHOW_PRIVATE_IMPORT && <details className="private-handoff"><summary>Private company · Team 1 handoff</summary>
         <p>Paste or upload a structured JSON evidence bundle. Each claim and financial period must name a source ID. Unknown fields are omitted from the memo.</p>
         <button type="button" className="private-example-button" onClick={async () => {
           const response = await fetch("/examples/private-company.json");
@@ -401,26 +368,24 @@ export default function Workbench() {
           onChange={(event) => setPrivatePayload(event.target.value)}
           placeholder='{"company":{"name":"Example Co"},"description":{"text":"...","sourceIds":["s1"]},"sources":[{"id":"s1","title":"Company website","url":"https://...","kind":"company-website","note":"..."}]}' />
         <button onClick={() => void generatePrivate()} disabled={Boolean(busy) || !privatePayload.trim()}>Generate private memo ↗</button>
-      </details>
-      <div className="sidebar-foot"><span className="local-dot" /> Local workspace <span>·</span> Single analyst</div>
+      </details>}
     </aside>
 
     <main className="main-panel">
-      <header className="topbar"><div><span className="eyebrow">DS3 / CREDIT INTELLIGENCE</span><h1>Research workbench</h1></div><div className="topbar-actions"><span className="topbar-date">PRIVATE PILOT</span>{memo && <button className="outline-button" onClick={() => void printMemo()}>Print / Save as PDF ↗</button>}</div></header>
+      <header className="topbar"><div><span className="eyebrow">DS3 / CREDIT INTELLIGENCE</span><h1>Research workbench</h1></div><div className="topbar-actions">{memo && <button className="outline-button" onClick={() => void printMemo()}>Print / Save as PDF ↗</button>}</div></header>
       {error && <div className="alert error"><b>Action needed</b><span>{error}</span><button onClick={() => setError(null)}>×</button></div>}
       {notice && <div className="alert notice"><span>{notice}</span><button onClick={() => setNotice(null)}>×</button></div>}
       <div className="workspace-grid"><div className="memo-column">
-        <div className="canvas-toolbar"><div><span className="eyebrow">THE DELIVERABLE / DESIGN PREVIEW</span><h2>{memo?.engine ? "Three-page memo" : "Two-page memo"}</h2></div><span className="canvas-stage">01 FINANCIALS &nbsp; / &nbsp; 02 CONTEXT</span></div>
+        <div className="canvas-toolbar"><div><span className="eyebrow">CREDIT MEMO</span><h2>{memo?.engine ? "Three-page memo" : "Two-page memo"}</h2></div><span className="canvas-stage">01 FINANCIALS &nbsp; / &nbsp; 02 CONTEXT{memo?.engine ? <> &nbsp; / &nbsp; 03 CREDIT DETAIL</> : null}</span></div>
         {memo ? <>{memo.company.kind === "private" ? <PrivateMemoView memo={memo} /> : <MemoView memo={memo} />}{memo.warnings.length > 0 && <div className="warning-panel"><b>Data and review notes</b>{memo.warnings.map((warning, index) => <p key={index}>{warning}</p>)}</div>}</> : <div className="empty-memo"><div className="empty-sheet"><div className="empty-topline" /><div className="empty-title">The best memo begins<br /><em>with the right question.</em></div><div className="empty-divider" /><div className="empty-grid"><span /><span /><span /><span /></div><p>Preview a public pilot, generate from SEC data, or import a private-company evidence bundle.</p></div><span className="empty-caption">TWO-PAGE FORMAT READY FOR REVIEW</span></div>}
-        {memo && !memo.id.startsWith("pilot-") && <div className="review-panel"><div className="review-heading"><div><span className="eyebrow">ANALYST CONTROL</span><h2>Review the narrative</h2></div><span className={`review-badge ${memo.reviewStatus}`}>{memo.reviewStatus}</span></div><p>Open each cited source, verify its publication date and evidence note, then check every narrative claim. Editing a line returns the memo to draft status.</p>
+        {memo && !memo.id.startsWith("pilot-") && <details className="advanced-settings"><summary>Advanced settings · analyst review</summary><div className="review-panel"><div className="review-heading"><div><span className="eyebrow">ANALYST CONTROL</span><h2>Review the narrative</h2></div><span className={`review-badge ${memo.reviewStatus}`}>{memo.reviewStatus}</span></div><p>Open each cited source, verify its publication date and evidence note, then check every narrative claim. Editing a line returns the memo to draft status.</p>
           {memo.sources.some((source) => ["analyst-supplied", "team1"].includes(source.provenance ?? "") && source.kind !== "filing") && <div className="source-review-list"><span className="eyebrow">SOURCE REVIEW</span>{memo.sources.filter((source) => ["analyst-supplied", "team1"].includes(source.provenance ?? "") && source.kind !== "filing").map((source) => <div className="source-review-row" key={source.id}><label><input type="checkbox" checked={source.reviewed === true} disabled={Boolean(busy)} onChange={(event) => void reviewSource(source.id, event.target.checked)} /><span>{source.reviewed ? "Reviewed" : "Review pending"}</span></label><div><a href={source.url} target="_blank" rel="noreferrer">{source.title} ↗</a><small>{source.publishedAt ?? "Date N/A"} · {source.access}</small></div></div>)}</div>}
           {memo.insights.map((insight, index) => <div className="review-row" key={insight.id}><div className="review-row-header"><span>0{index + 1} / {insight.kind.toUpperCase()}</span><label><input type="checkbox" checked={insight.reviewed} onChange={(event) => setMemo((current) => current ? { ...current, insights: current.insights.map((item) => item.id === insight.id ? { ...item, reviewed: event.target.checked } : item), reviewStatus: "draft" } : null)} /> Verified</label></div><textarea value={insight.text} onChange={(event) => setMemo((current) => current ? { ...current, insights: current.insights.map((item) => item.id === insight.id ? { ...item, text: event.target.value, reviewed: false } : item), reviewStatus: "draft" } : null)} rows={3} /><small>Evidence: {insight.evidenceIds.map((id) => memo.sources.find((source) => source.id === id)?.title ?? id).join(" · ") || "Source review needed"}</small></div>)}
           <div className="review-actions"><button className="outline-button" onClick={() => saveInsights(memo.insights)} disabled={Boolean(busy)}>Save draft</button><button className="solid-button" onClick={() => saveInsights(memo.insights, "reviewed")} disabled={Boolean(busy) || !reviewReady}>Mark reviewed</button></div>{!reviewReady && <p className="review-help">Review every insight and {memo.company.kind === "private" ? "every imported source" : "its cited public sources"} before marking the memo reviewed.</p>}
-        </div>}
+        </div></details>}
       </div>
 
-      <aside className="right-rail"><div className="rail-card rail-summary"><span className="eyebrow">METHOD / 01</span><h3>Evidence before opinion.</h3><p>{memo?.company.kind === "private" ? "Every claim and supplied figure carries a source ID. Review those sources before using the draft." : "Every number keeps its filing trail. Commentary stays in draft until you check the underlying sources."}</p><div className="rail-line"><span>FILINGS</span><b>{memo ? memo.sources.filter((source) => source.kind === "filing").length : "—"}</b></div><div className="rail-line"><span>PUBLIC SOURCES</span><b>{memo ? memo.sources.filter((source) => source.access === "public" && source.kind !== "filing").length : "—"}</b></div><div className="rail-line"><span>AI MODE</span><b>{memo ? memo.generationMode === "openai" ? "DRAFTED" : memo.generationMode === "gemini" ? "GEMINI" : "LOCAL" : "—"}</b></div></div>
-        {memo && <div className="rail-card"><span className="eyebrow">SOURCE REGISTER</span><h3>Trace the memo</h3><div className="source-register">{memo.sources.filter((source) => source.access === "public").slice(0, 20).map((source, index) => <a href={source.url} target="_blank" rel="noreferrer" key={source.id}><span>[{memo.sources.indexOf(source) + 1}]</span><p>{sourceLabel(source)}</p><b>↗</b></a>)}</div></div>}
+      <aside className="right-rail">
         {memo && memo.company.kind !== "private" && !memo.id.startsWith("pilot-") && <div className="rail-card evidence-card"><span className="eyebrow">SOURCE-LINKED INPUTS</span><h3>Complete the evidence</h3><p>Import only figures checked against the original document. Leave unknown debt splits blank; the memo will show N/A until an input is reviewed.</p>
           <details><summary>Debt maturity schedule</summary><form onSubmit={(event) => void importMaturities(event)}><p>USD millions · scheduled principal, not carrying debt. Include every dated bucket and a final “Thereafter” row when reported.</p><label>As-of date<input name="asOf" type="date" required /></label><label>Schedule basis<input name="basis" required minLength={5} maxLength={240} placeholder="Scheduled principal payments" /></label>
             <div className="maturity-editor"><span className="tiny-label">MATURITY BUCKETS</span>{maturityRows.map((row, index) => <div className="maturity-editor-row" key={index}><div><label>Label<input value={row.label} onChange={(event) => updateMaturityRow(index, "label", event.target.value)} required placeholder="2028 or Thereafter" /></label><label>Fiscal year<input value={row.fiscalYear} onChange={(event) => updateMaturityRow(index, "fiscalYear", event.target.value)} type="number" min="2000" max="2200" placeholder="Blank for Thereafter" /></label></div><div><label>Senior<input value={row.senior} onChange={(event) => updateMaturityRow(index, "senior", event.target.value)} type="number" min="0" step="any" placeholder="N/A" /></label><label>Junior<input value={row.junior} onChange={(event) => updateMaturityRow(index, "junior", event.target.value)} type="number" min="0" step="any" placeholder="N/A" /></label><label>Unclassified<input value={row.unclassified} onChange={(event) => updateMaturityRow(index, "unclassified", event.target.value)} type="number" min="0" step="any" placeholder="N/A" /></label></div>{maturityRows.length > 1 && <button type="button" className="evidence-remove" onClick={() => setMaturityRows((current) => current.filter((_, itemIndex) => itemIndex !== index))}>Remove row</button>}</div>)}</div><button type="button" className="evidence-add" onClick={() => setMaturityRows((current) => [...current, blankMaturityRow()])}>+ Add maturity bucket</button><EvidenceSourceFields /><label className="evidence-verified"><input name="reviewed" type="checkbox" /> I checked the amounts and seniority against this source</label><button type="submit" disabled={Boolean(busy)}>Import maturity schedule</button></form></details>
@@ -431,7 +396,6 @@ export default function Workbench() {
           <details className="industry-public"><summary>Add a public source</summary><form onSubmit={(event) => void addPublicIndustry(event)}><label>Report title<input name="title" required minLength={3} maxLength={180} placeholder="Public industry outlook" /></label><label>Public HTTPS URL<input name="url" type="url" required pattern="https://.*" placeholder="https://…" /></label><label>Publication date<input name="publishedAt" type="date" required max={new Date().toISOString().slice(0, 10)} /></label><label>Attributable summary<textarea name="summary" required minLength={40} maxLength={1200} rows={4} placeholder="What does this source say about demand, costs, or industry conditions?" /></label><label className="evidence-verified"><input name="reviewed" type="checkbox" required /> I checked this summary against the linked public source</label><button type="submit" disabled={Boolean(busy)}>Add public context</button></form></details>
           <details className="industry-public"><summary>Connect IBISWorld with a licensed account</summary><p>Choose a report code from your licensed account. This section stays local and is excluded from AI prompts.</p><div className="industry-form"><input value={reportCode} onChange={(event) => setReportCode(event.target.value)} placeholder="Report code" aria-label="IBISWorld report code" /><button onClick={addIndustry} disabled={Boolean(busy) || !reportCode.trim()}>Load</button></div></details>
           {memo.industry && <details className="industry-detail"><summary>Connected: {memo.industry.reportTitle}</summary><p>{memo.industry.summary}</p></details>}</div>}
-        <div className="rail-card saved-card"><span className="eyebrow">LOCAL ARCHIVE</span><h3>Recent memos</h3>{saved.length ? saved.map((item) => <button key={item.id} onClick={() => openMemo(item.id)}><span><b>{item.company.kind === "private" ? item.company.name : item.company.ticker}</b><small>{new Date(item.generatedAt).toLocaleDateString()}</small></span><span>↗</span></button>) : <p>No memos yet. Generate the first pilot to begin.</p>}</div>
       </aside></div>
     </main>
   </div>;

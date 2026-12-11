@@ -111,7 +111,7 @@ export function normalizeBundle(b: EngineBundle): EngineBundle {
   const context = b.context && Array.isArray(b.context.filing_text)
     ? { ...b.context, filing_text: b.context.filing_text.filter(isObj).map((e) => ({
         ...e, id: str(e.id), topic: str(e.topic), supports: arr<string>(e.supports).map(str), form: str(e.form),
-        period_end: str(e.period_end), section: str(e.section), filing: str(e.filing), text: str(e.text),
+        period_end: str(e.period_end), filed: str(e.filed), section: str(e.section), filing: str(e.filing), text: str(e.text),
       })).filter((e) => e.id && e.text) }
     : null;
   const reputation = b.reputation && isObj(b.reputation)
@@ -493,6 +493,7 @@ export function bundleToMemoParts(input: EngineBundle): MemoParts {
       if (sourceById.has(id)) continue;
       const src: Source = {
         id, url: e.filing, kind: "filing", access: "public", provenance: "sec-filing", reviewed: false,
+        ...(e.filed ? { publishedAt: e.filed } : {}),
         // Short title ("YETI 10-K Item 7 excerpt: ..."): the page-2 source register lists one line per cited excerpt.
         title: `${ticker} ${e.form}${shortSection(e.section)} excerpt: ${e.topic.replace(/_/g, " ")} (${e.period_end})`,
         note: `Verbatim ${e.form} excerpt. Explains: ${explains.map((x) => LABELS[x] ?? x).join(", ") || "context only"}. ${e.text}`.slice(0, 4000),
