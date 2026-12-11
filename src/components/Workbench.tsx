@@ -149,7 +149,8 @@ export default function Workbench() {
       const response = await fetch("/api/import/sec", { method: "POST", body: form });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "SEC import failed.");
-      setNotice(`Official SEC JSON imported for ${result.ticker}. You can now generate a live memo from the local files.`);
+      // Local integration: memos are built from the metrics pipeline, which pulls from SEC itself.
+      setNotice(`Official SEC JSON imported for ${result.ticker}. Note: memos in this build use the metrics pipeline (python3 pipeline/run.py ${result.ticker}), not these files.`);
       setFactsFile(null); setSubmissionsFile(null);
     } catch (caught) { setError(caught instanceof Error ? caught.message : "SEC import failed."); }
     finally { setBusy(null); }
@@ -307,8 +308,10 @@ export default function Workbench() {
 
   async function printMemo() {
     const pages = Array.from(document.querySelectorAll<HTMLElement>("#print-memo .dossier-page"));
-    if (pages.length !== 2) {
-      setError("The memo preview must contain exactly two pages before printing.");
+    // Local integration: memos built from the metrics engine add page 3 "Credit detail".
+    const expectedPages = memo?.engine ? 3 : 2;
+    if (pages.length !== expectedPages) {
+      setError(`The memo preview must contain exactly ${expectedPages === 3 ? "three" : "two"} pages before printing.`);
       return;
     }
     await document.fonts.ready;
@@ -324,7 +327,7 @@ export default function Workbench() {
     });
     measure.remove();
     if (overflowing) {
-      setError("This draft exceeds two letter pages. Shorten the narrative or source register, save the draft, then try printing again.");
+      setError(`This draft exceeds ${expectedPages === 3 ? "three" : "two"} letter pages. Shorten the narrative or source register, save the draft, then try printing again.`);
       return;
     }
     setError(null);
@@ -404,7 +407,7 @@ export default function Workbench() {
       {error && <div className="alert error"><b>Action needed</b><span>{error}</span><button onClick={() => setError(null)}>×</button></div>}
       {notice && <div className="alert notice"><span>{notice}</span><button onClick={() => setNotice(null)}>×</button></div>}
       <div className="workspace-grid"><div className="memo-column">
-        <div className="canvas-toolbar"><div><span className="eyebrow">THE DELIVERABLE / DESIGN PREVIEW</span><h2>Two-page memo</h2></div><span className="canvas-stage">01 FINANCIALS &nbsp; / &nbsp; 02 CONTEXT</span></div>
+        <div className="canvas-toolbar"><div><span className="eyebrow">THE DELIVERABLE / DESIGN PREVIEW</span><h2>{memo?.engine ? "Three-page memo" : "Two-page memo"}</h2></div><span className="canvas-stage">01 FINANCIALS &nbsp; / &nbsp; 02 CONTEXT</span></div>
         {memo ? <>{memo.company.kind === "private" ? <PrivateMemoView memo={memo} /> : <MemoView memo={memo} />}{memo.warnings.length > 0 && <div className="warning-panel"><b>Data and review notes</b>{memo.warnings.map((warning, index) => <p key={index}>{warning}</p>)}</div>}</> : <div className="empty-memo"><div className="empty-sheet"><div className="empty-topline" /><div className="empty-title">The best memo begins<br /><em>with the right question.</em></div><div className="empty-divider" /><div className="empty-grid"><span /><span /><span /><span /></div><p>Preview a public pilot, generate from SEC data, or import a private-company evidence bundle.</p></div><span className="empty-caption">TWO-PAGE FORMAT READY FOR REVIEW</span></div>}
         {memo && !memo.id.startsWith("pilot-") && <div className="review-panel"><div className="review-heading"><div><span className="eyebrow">ANALYST CONTROL</span><h2>Review the narrative</h2></div><span className={`review-badge ${memo.reviewStatus}`}>{memo.reviewStatus}</span></div><p>Open each cited source, verify its publication date and evidence note, then check every narrative claim. Editing a line returns the memo to draft status.</p>
           {memo.sources.some((source) => ["analyst-supplied", "team1"].includes(source.provenance ?? "") && source.kind !== "filing") && <div className="source-review-list"><span className="eyebrow">SOURCE REVIEW</span>{memo.sources.filter((source) => ["analyst-supplied", "team1"].includes(source.provenance ?? "") && source.kind !== "filing").map((source) => <div className="source-review-row" key={source.id}><label><input type="checkbox" checked={source.reviewed === true} disabled={Boolean(busy)} onChange={(event) => void reviewSource(source.id, event.target.checked)} /><span>{source.reviewed ? "Reviewed" : "Review pending"}</span></label><div><a href={source.url} target="_blank" rel="noreferrer">{source.title} ↗</a><small>{source.publishedAt ?? "Date N/A"} · {source.access}</small></div></div>)}</div>}
@@ -413,7 +416,7 @@ export default function Workbench() {
         </div>}
       </div>
 
-      <aside className="right-rail"><div className="rail-card rail-summary"><span className="eyebrow">METHOD / 01</span><h3>Evidence before opinion.</h3><p>{memo?.company.kind === "private" ? "Every claim and supplied figure carries a source ID. Review those sources before using the draft." : "Every number keeps its filing trail. Commentary stays in draft until you check the underlying sources."}</p><div className="rail-line"><span>FILINGS</span><b>{memo ? memo.sources.filter((source) => source.kind === "filing").length : "—"}</b></div><div className="rail-line"><span>PUBLIC SOURCES</span><b>{memo ? memo.sources.filter((source) => source.access === "public" && source.kind !== "filing").length : "—"}</b></div><div className="rail-line"><span>AI MODE</span><b>{memo ? memo.generationMode === "openai" ? "DRAFTED" : "LOCAL" : "—"}</b></div></div>
+      <aside className="right-rail"><div className="rail-card rail-summary"><span className="eyebrow">METHOD / 01</span><h3>Evidence before opinion.</h3><p>{memo?.company.kind === "private" ? "Every claim and supplied figure carries a source ID. Review those sources before using the draft." : "Every number keeps its filing trail. Commentary stays in draft until you check the underlying sources."}</p><div className="rail-line"><span>FILINGS</span><b>{memo ? memo.sources.filter((source) => source.kind === "filing").length : "—"}</b></div><div className="rail-line"><span>PUBLIC SOURCES</span><b>{memo ? memo.sources.filter((source) => source.access === "public" && source.kind !== "filing").length : "—"}</b></div><div className="rail-line"><span>AI MODE</span><b>{memo ? memo.generationMode === "openai" ? "DRAFTED" : memo.generationMode === "gemini" ? "GEMINI" : "LOCAL" : "—"}</b></div></div>
         {memo && <div className="rail-card"><span className="eyebrow">SOURCE REGISTER</span><h3>Trace the memo</h3><div className="source-register">{memo.sources.filter((source) => source.access === "public").slice(0, 20).map((source, index) => <a href={source.url} target="_blank" rel="noreferrer" key={source.id}><span>[{memo.sources.indexOf(source) + 1}]</span><p>{sourceLabel(source)}</p><b>↗</b></a>)}</div></div>}
         {memo && memo.company.kind !== "private" && !memo.id.startsWith("pilot-") && <div className="rail-card evidence-card"><span className="eyebrow">SOURCE-LINKED INPUTS</span><h3>Complete the evidence</h3><p>Import only figures checked against the original document. Leave unknown debt splits blank; the memo will show N/A until an input is reviewed.</p>
           <details><summary>Debt maturity schedule</summary><form onSubmit={(event) => void importMaturities(event)}><p>USD millions · scheduled principal, not carrying debt. Include every dated bucket and a final “Thereafter” row when reported.</p><label>As-of date<input name="asOf" type="date" required /></label><label>Schedule basis<input name="basis" required minLength={5} maxLength={240} placeholder="Scheduled principal payments" /></label>

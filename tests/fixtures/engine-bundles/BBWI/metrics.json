@@ -1,0 +1,3533 @@
+{
+ "company": {
+  "ticker": "BBWI",
+  "name": "Bath & Body Works, Inc.",
+  "cik": "0000701985",
+  "sic": "5990",
+  "sic_description": "Retail-Retail Stores, NEC",
+  "fiscal_year_end": "0130",
+  "kind": "operating"
+ },
+ "periods": {
+  "headline": "FY2025",
+  "columns": [
+   "FY2023",
+   "FY2024",
+   "FY2025"
+  ],
+  "labels": {
+   "FY2018": "FY2018 (ended 2 Feb 2019)",
+   "FY2019": "FY2019 (ended 1 Feb 2020)",
+   "FY2020": "FY2020 (ended 30 Jan 2021)",
+   "FY2021": "FY2021 (ended 29 Jan 2022)",
+   "FY2022": "FY2022 (ended 28 Jan 2023)",
+   "FY2023": "FY2023 (ended 3 Feb 2024)",
+   "FY2024": "FY2024 (ended 1 Feb 2025)",
+   "FY2025": "FY2025 (ended 31 Jan 2026)",
+   "Q1 FY18": "Q1 FY18",
+   "Q2 FY18": "Q2 FY18",
+   "Q3 FY18": "Q3 FY18",
+   "Q4 FY18": "Q4 FY18",
+   "Q1 FY19": "Q1 FY19",
+   "Q2 FY19": "Q2 FY19",
+   "Q3 FY19": "Q3 FY19",
+   "Q4 FY19": "Q4 FY19",
+   "Q1 FY20": "Q1 FY20",
+   "Q2 FY20": "Q2 FY20",
+   "Q3 FY20": "Q3 FY20",
+   "Q4 FY20": "Q4 FY20",
+   "Q1 FY21": "Q1 FY21",
+   "Q2 FY21": "Q2 FY21",
+   "Q3 FY21": "Q3 FY21",
+   "Q4 FY21": "Q4 FY21",
+   "Q1 FY22": "Q1 FY22",
+   "Q2 FY22": "Q2 FY22",
+   "Q3 FY22": "Q3 FY22",
+   "Q4 FY22": "Q4 FY22",
+   "Q1 FY23": "Q1 FY23",
+   "Q2 FY23": "Q2 FY23",
+   "Q3 FY23": "Q3 FY23",
+   "Q4 FY23": "Q4 FY23",
+   "Q1 FY24": "Q1 FY24",
+   "Q2 FY24": "Q2 FY24",
+   "Q3 FY24": "Q3 FY24",
+   "Q4 FY24": "Q4 FY24",
+   "Q1 FY25": "Q1 FY25",
+   "Q2 FY25": "Q2 FY25",
+   "Q3 FY25": "Q3 FY25",
+   "Q4 FY25": "Q4 FY25",
+   "Q1 FY26": "Q1 FY26",
+   "Q2 FY26": "Q2 FY26",
+   "Q3 FY26": "Q3 FY26",
+   "LTM": "LTM to 31 Oct 2026"
+  }
+ },
+ "market": {
+  "price": 19.39,
+  "as_of": "2026-11-23",
+  "source": "FMP profile",
+  "currency": "USD",
+  "logo_url": "https://images.financialmodelingprep.com/symbol/BBWI.png"
+ },
+ "latest_10q": {
+  "quarter": "Q3 FY26",
+  "period_end": "2026-10-31",
+  "form": "10-Q",
+  "filed": "2026-11-19",
+  "accn": "0000701985-26-000033",
+  "url": "https://www.sec.gov/Archives/edgar/data/701985/000070198526000033/bbwi-20261031.htm"
+ },
+ "metrics": {
+  "revenue": {
+   "FY2022": {
+    "value": 7560000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "reported (RevenueFromContractWithCustomerExcludingAssessedTax)",
+    "inputs": {},
+    "sources": [
+     "S1"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2023": {
+    "value": 7429000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "reported (RevenueFromContractWithCustomerExcludingAssessedTax)",
+    "inputs": {},
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 7307000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "reported (RevenueFromContractWithCustomerExcludingAssessedTax)",
+    "inputs": {},
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 7291000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "reported (RevenueFromContractWithCustomerExcludingAssessedTax)",
+    "inputs": {},
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "revenue_yoy": {
+   "FY2022": {
+    "value": -0.04085257548845467,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "revenue / prior-year revenue - 1",
+    "inputs": {
+     "current": 7560000000,
+     "prior": 7882000000
+    },
+    "sources": [
+     "S1",
+     "S3"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2023": {
+    "value": -0.017328042328042303,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "revenue / prior-year revenue - 1",
+    "inputs": {
+     "current": 7429000000,
+     "prior": 7560000000
+    },
+    "sources": [
+     "S2",
+     "S1"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2024": {
+    "value": -0.016422129492529303,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "revenue / prior-year revenue - 1",
+    "inputs": {
+     "current": 7307000000,
+     "prior": 7429000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2025": {
+    "value": -0.0021896811276858053,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "revenue / prior-year revenue - 1",
+    "inputs": {
+     "current": 7291000000,
+     "prior": 7307000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "revenue_cagr_3y": {
+   "FY2025": {
+    "value": -0.012004194269886748,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "(FY / FY-3)^(1/3) - 1",
+    "inputs": {
+     "FY2025": 7291000000,
+     "FY2022": 7560000000
+    },
+    "sources": [
+     "S2",
+     "S1"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "latest_quarter_revenue": {
+   "Q3 FY26": {
+    "value": 1577000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "reported (RevenueFromContractWithCustomerExcludingAssessedTax)",
+    "inputs": {},
+    "sources": [
+     "S4"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "ytd_revenue": {
+   "Q3 FY26": {
+    "value": 4469000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "reported (RevenueFromContractWithCustomerExcludingAssessedTax)",
+    "inputs": {},
+    "sources": [
+     "S4"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "ebitda": {
+   "FY2022": {
+    "value": 1597000000,
+    "unit": "usd",
+    "status": "estimated",
+    "formula": "operating_income + da",
+    "inputs": {
+     "operating_income": 1376000000,
+     "da": 221000000
+    },
+    "sources": [
+     "S1"
+    ],
+    "flags": [
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   },
+   "FY2023": {
+    "value": 1554000000,
+    "unit": "usd",
+    "status": "estimated",
+    "formula": "operating_income + da",
+    "inputs": {
+     "operating_income": 1285000000,
+     "da": 269000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 1548000000,
+    "unit": "usd",
+    "status": "estimated",
+    "formula": "operating_income + da",
+    "inputs": {
+     "operating_income": 1266000000,
+     "da": 282000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 1380000000,
+    "unit": "usd",
+    "status": "estimated",
+    "formula": "operating_income + da",
+    "inputs": {
+     "operating_income": 1126000000,
+     "da": 254000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   }
+  },
+  "gross_margin": {
+   "FY2022": {
+    "value": 0.4305555555555556,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "gross / revenue",
+    "inputs": {
+     "gross": 3255000000,
+     "revenue": 7560000000
+    },
+    "sources": [
+     "S1"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2023": {
+    "value": 0.4355902544083995,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "gross / revenue",
+    "inputs": {
+     "gross": 3236000000,
+     "revenue": 7429000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 0.44258929793348845,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "gross / revenue",
+    "inputs": {
+     "gross": 3234000000,
+     "revenue": 7307000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 0.4373885612398848,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "gross / revenue",
+    "inputs": {
+     "gross": 3189000000,
+     "revenue": 7291000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "operating_margin": {
+   "FY2022": {
+    "value": 0.182010582010582,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "operating / revenue",
+    "inputs": {
+     "operating": 1376000000,
+     "revenue": 7560000000
+    },
+    "sources": [
+     "S1"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2023": {
+    "value": 0.17297079014672231,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "operating / revenue",
+    "inputs": {
+     "operating": 1285000000,
+     "revenue": 7429000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 0.1732585192281374,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "operating / revenue",
+    "inputs": {
+     "operating": 1266000000,
+     "revenue": 7307000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 0.1544369770950487,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "operating / revenue",
+    "inputs": {
+     "operating": 1126000000,
+     "revenue": 7291000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "net_margin": {
+   "FY2022": {
+    "value": 0.10582010582010581,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "net / revenue",
+    "inputs": {
+     "net": 800000000,
+     "revenue": 7560000000
+    },
+    "sources": [
+     "S1"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2023": {
+    "value": 0.11818548929869431,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "net / revenue",
+    "inputs": {
+     "net": 878000000,
+     "revenue": 7429000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 0.10921034624332832,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "net / revenue",
+    "inputs": {
+     "net": 798000000,
+     "revenue": 7307000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 0.08901385269510355,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "net / revenue",
+    "inputs": {
+     "net": 649000000,
+     "revenue": 7291000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "ebitda_margin": {
+   "FY2022": {
+    "value": 0.21124338624338623,
+    "unit": "fraction",
+    "status": "estimated",
+    "formula": "ebitda / revenue",
+    "inputs": {
+     "ebitda": 1597000000,
+     "revenue": 7560000000
+    },
+    "sources": [
+     "S1"
+    ],
+    "flags": [
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   },
+   "FY2023": {
+    "value": 0.20918023960156146,
+    "unit": "fraction",
+    "status": "estimated",
+    "formula": "ebitda / revenue",
+    "inputs": {
+     "ebitda": 1554000000,
+     "revenue": 7429000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 0.2118516491035993,
+    "unit": "fraction",
+    "status": "estimated",
+    "formula": "ebitda / revenue",
+    "inputs": {
+     "ebitda": 1548000000,
+     "revenue": 7307000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 0.1892744479495268,
+    "unit": "fraction",
+    "status": "estimated",
+    "formula": "ebitda / revenue",
+    "inputs": {
+     "ebitda": 1380000000,
+     "revenue": 7291000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   }
+  },
+  "gross_margin_change_bp": {
+   "FY2022": {
+    "value": -585.3350813386338,
+    "unit": "bp",
+    "status": "ok",
+    "formula": "(current - prior) * 10000",
+    "inputs": {
+     "current": 0.4305555555555556,
+     "prior": 0.48908906368941896
+    },
+    "sources": [
+     "S1",
+     "S3"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2023": {
+    "value": 50.346988528439105,
+    "unit": "bp",
+    "status": "ok",
+    "formula": "(current - prior) * 10000",
+    "inputs": {
+     "current": 0.4355902544083995,
+     "prior": 0.4305555555555556
+    },
+    "sources": [
+     "S2",
+     "S1"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 69.99043525088955,
+    "unit": "bp",
+    "status": "ok",
+    "formula": "(current - prior) * 10000",
+    "inputs": {
+     "current": 0.44258929793348845,
+     "prior": 0.4355902544083995
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2025": {
+    "value": -52.00736693603658,
+    "unit": "bp",
+    "status": "ok",
+    "formula": "(current - prior) * 10000",
+    "inputs": {
+     "current": 0.4373885612398848,
+     "prior": 0.44258929793348845
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "operating_margin_change_bp": {
+   "FY2022": {
+    "value": -728.7396505868976,
+    "unit": "bp",
+    "status": "ok",
+    "formula": "(current - prior) * 10000",
+    "inputs": {
+     "current": 0.182010582010582,
+     "prior": 0.25488454706927177
+    },
+    "sources": [
+     "S1",
+     "S3"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2023": {
+    "value": -90.39791863859698,
+    "unit": "bp",
+    "status": "ok",
+    "formula": "(current - prior) * 10000",
+    "inputs": {
+     "current": 0.17297079014672231,
+     "prior": 0.182010582010582
+    },
+    "sources": [
+     "S2",
+     "S1"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 2.8772908141508347,
+    "unit": "bp",
+    "status": "ok",
+    "formula": "(current - prior) * 10000",
+    "inputs": {
+     "current": 0.1732585192281374,
+     "prior": 0.17297079014672231
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2025": {
+    "value": -188.21542133088704,
+    "unit": "bp",
+    "status": "ok",
+    "formula": "(current - prior) * 10000",
+    "inputs": {
+     "current": 0.1544369770950487,
+     "prior": 0.1732585192281374
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "ebitda_margin_change_bp": {
+   "FY2022": {
+    "value": -896.9546176473353,
+    "unit": "bp",
+    "status": "estimated",
+    "formula": "(current - prior) * 10000",
+    "inputs": {
+     "current": 0.21124338624338623,
+     "prior": 0.30093884800811976
+    },
+    "sources": [
+     "S1",
+     "S3"
+    ],
+    "flags": [
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   },
+   "FY2023": {
+    "value": -20.631466418247758,
+    "unit": "bp",
+    "status": "estimated",
+    "formula": "(current - prior) * 10000",
+    "inputs": {
+     "current": 0.20918023960156146,
+     "prior": 0.21124338624338623
+    },
+    "sources": [
+     "S2",
+     "S1"
+    ],
+    "flags": [
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 26.714095020378416,
+    "unit": "bp",
+    "status": "estimated",
+    "formula": "(current - prior) * 10000",
+    "inputs": {
+     "current": 0.2118516491035993,
+     "prior": 0.20918023960156146
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   },
+   "FY2025": {
+    "value": -225.77201154072495,
+    "unit": "bp",
+    "status": "estimated",
+    "formula": "(current - prior) * 10000",
+    "inputs": {
+     "current": 0.1892744479495268,
+     "prior": 0.2118516491035993
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   }
+  },
+  "total_funded_debt": {
+   "FY2022": {
+    "value": 4862000000.0,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "long_term_debt_noncurrent + current_debt + short_term_borrowings",
+    "inputs": {
+     "long_term_debt_noncurrent": 4862000000,
+     "current_debt": 0.0,
+     "short_term_borrowings": 0.0
+    },
+    "sources": [
+     "S3"
+    ],
+    "flags": [
+     "ltd_current_not_reported_treated_as_zero",
+     "short_term_borrowings_not_reported_treated_as_zero"
+    ],
+    "reason": null
+   },
+   "FY2023": {
+    "value": 4388000000.0,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "long_term_debt_noncurrent + current_debt + short_term_borrowings",
+    "inputs": {
+     "long_term_debt_noncurrent": 4388000000,
+     "current_debt": 0.0,
+     "short_term_borrowings": 0.0
+    },
+    "sources": [
+     "S1"
+    ],
+    "flags": [
+     "ltd_current_not_reported_treated_as_zero",
+     "short_term_borrowings_not_reported_treated_as_zero"
+    ],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 3884000000.0,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "long_term_debt + short_term_borrowings",
+    "inputs": {
+     "long_term_debt": 3884000000,
+     "short_term_borrowings": 0.0
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "short_term_borrowings_not_reported_treated_as_zero"
+    ],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 3892000000.0,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "long_term_debt + short_term_borrowings",
+    "inputs": {
+     "long_term_debt": 3892000000,
+     "short_term_borrowings": 0.0
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "short_term_borrowings_not_reported_treated_as_zero"
+    ],
+    "reason": null
+   }
+  },
+  "net_debt": {
+   "FY2022": {
+    "value": 3630000000.0,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "total_funded_debt - cash",
+    "inputs": {
+     "total_funded_debt": 4862000000.0,
+     "cash": 1232000000
+    },
+    "sources": [
+     "S3"
+    ],
+    "flags": [
+     "ltd_current_not_reported_treated_as_zero",
+     "short_term_borrowings_not_reported_treated_as_zero"
+    ],
+    "reason": null
+   },
+   "FY2023": {
+    "value": 3304000000.0,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "total_funded_debt - cash",
+    "inputs": {
+     "total_funded_debt": 4388000000.0,
+     "cash": 1084000000
+    },
+    "sources": [
+     "S1"
+    ],
+    "flags": [
+     "ltd_current_not_reported_treated_as_zero",
+     "short_term_borrowings_not_reported_treated_as_zero"
+    ],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 3210000000.0,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "total_funded_debt - cash",
+    "inputs": {
+     "total_funded_debt": 3884000000.0,
+     "cash": 674000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "short_term_borrowings_not_reported_treated_as_zero"
+    ],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 2939000000.0,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "total_funded_debt - cash",
+    "inputs": {
+     "total_funded_debt": 3892000000.0,
+     "cash": 953000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "short_term_borrowings_not_reported_treated_as_zero"
+    ],
+    "reason": null
+   }
+  },
+  "gross_leverage": {
+   "FY2022": {
+    "value": 3.04445835942392,
+    "unit": "x",
+    "status": "estimated",
+    "formula": "total_funded_debt / ebitda",
+    "inputs": {
+     "total_funded_debt": 4862000000.0,
+     "ebitda": 1597000000
+    },
+    "sources": [
+     "S3",
+     "S1"
+    ],
+    "flags": [
+     "ltd_current_not_reported_treated_as_zero",
+     "short_term_borrowings_not_reported_treated_as_zero",
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   },
+   "FY2023": {
+    "value": 2.8236808236808235,
+    "unit": "x",
+    "status": "estimated",
+    "formula": "total_funded_debt / ebitda",
+    "inputs": {
+     "total_funded_debt": 4388000000.0,
+     "ebitda": 1554000000
+    },
+    "sources": [
+     "S1",
+     "S2"
+    ],
+    "flags": [
+     "ltd_current_not_reported_treated_as_zero",
+     "short_term_borrowings_not_reported_treated_as_zero",
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 2.509043927648579,
+    "unit": "x",
+    "status": "estimated",
+    "formula": "total_funded_debt / ebitda",
+    "inputs": {
+     "total_funded_debt": 3884000000.0,
+     "ebitda": 1548000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "short_term_borrowings_not_reported_treated_as_zero",
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 2.8202898550724638,
+    "unit": "x",
+    "status": "estimated",
+    "formula": "total_funded_debt / ebitda",
+    "inputs": {
+     "total_funded_debt": 3892000000.0,
+     "ebitda": 1380000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "short_term_borrowings_not_reported_treated_as_zero",
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   }
+  },
+  "net_leverage": {
+   "FY2022": {
+    "value": 2.2730118973074513,
+    "unit": "x",
+    "status": "estimated",
+    "formula": "net_debt / ebitda",
+    "inputs": {
+     "net_debt": 3630000000.0,
+     "ebitda": 1597000000
+    },
+    "sources": [
+     "S3",
+     "S1"
+    ],
+    "flags": [
+     "ltd_current_not_reported_treated_as_zero",
+     "short_term_borrowings_not_reported_treated_as_zero",
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   },
+   "FY2023": {
+    "value": 2.126126126126126,
+    "unit": "x",
+    "status": "estimated",
+    "formula": "net_debt / ebitda",
+    "inputs": {
+     "net_debt": 3304000000.0,
+     "ebitda": 1554000000
+    },
+    "sources": [
+     "S1",
+     "S2"
+    ],
+    "flags": [
+     "ltd_current_not_reported_treated_as_zero",
+     "short_term_borrowings_not_reported_treated_as_zero",
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 2.0736434108527133,
+    "unit": "x",
+    "status": "estimated",
+    "formula": "net_debt / ebitda",
+    "inputs": {
+     "net_debt": 3210000000.0,
+     "ebitda": 1548000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "short_term_borrowings_not_reported_treated_as_zero",
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 2.1297101449275364,
+    "unit": "x",
+    "status": "estimated",
+    "formula": "net_debt / ebitda",
+    "inputs": {
+     "net_debt": 2939000000.0,
+     "ebitda": 1380000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "short_term_borrowings_not_reported_treated_as_zero",
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   }
+  },
+  "interest_coverage": {
+   "FY2023": {
+    "value": 4.504347826086956,
+    "unit": "x",
+    "status": "estimated",
+    "formula": "ebitda / interest",
+    "inputs": {
+     "ebitda": 1554000000,
+     "interest": 345000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 4.961538461538462,
+    "unit": "x",
+    "status": "estimated",
+    "formula": "ebitda / interest",
+    "inputs": {
+     "ebitda": 1548000000,
+     "interest": 312000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 5.0,
+    "unit": "x",
+    "status": "estimated",
+    "formula": "ebitda / interest",
+    "inputs": {
+     "ebitda": 1380000000,
+     "interest": 276000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   }
+  },
+  "fccr": {
+   "FY2023": {
+    "value": 3.6405797101449275,
+    "unit": "x",
+    "status": "estimated",
+    "formula": "(ebitda - capex) / (interest + principal)",
+    "inputs": {
+     "ebitda": 1554000000,
+     "capex": 298000000,
+     "interest": 345000000,
+     "principal": 0
+    },
+    "sources": [
+     "S2",
+     "S3"
+    ],
+    "flags": [
+     "depreciation_excludes_amortization",
+     "capex_as_maintenance_capex_proxy"
+    ],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 4.237179487179487,
+    "unit": "x",
+    "status": "estimated",
+    "formula": "(ebitda - capex) / (interest + principal)",
+    "inputs": {
+     "ebitda": 1548000000,
+     "capex": 226000000,
+     "interest": 312000000,
+     "principal": 0
+    },
+    "sources": [
+     "S2",
+     "S1"
+    ],
+    "flags": [
+     "depreciation_excludes_amortization",
+     "capex_as_maintenance_capex_proxy"
+    ],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 2.0410714285714286,
+    "unit": "x",
+    "status": "estimated",
+    "formula": "(ebitda - capex) / (interest + principal)",
+    "inputs": {
+     "ebitda": 1380000000,
+     "capex": 237000000,
+     "interest": 276000000,
+     "principal": 284000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "depreciation_excludes_amortization",
+     "capex_as_maintenance_capex_proxy"
+    ],
+    "reason": null
+   }
+  },
+  "fccr_reference": {
+   "FY2025": {
+    "value": 1.2,
+    "unit": "x",
+    "status": "ok",
+    "formula": "config",
+    "inputs": {},
+    "sources": [],
+    "flags": [
+     "screening_only"
+    ],
+    "reason": null
+   }
+  },
+  "maturities": {
+   "FY2026": {
+    "value": 284000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "reported (LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths)",
+    "inputs": {},
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2027": {
+    "value": 0,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "reported (LongTermDebtMaturitiesRepaymentsOfPrincipalInYearTwo)",
+    "inputs": {},
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2028": {
+    "value": 444000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "reported (LongTermDebtMaturitiesRepaymentsOfPrincipalInYearThree)",
+    "inputs": {},
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2029": {
+    "value": 482000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "reported (LongTermDebtMaturitiesRepaymentsOfPrincipalInYearFour)",
+    "inputs": {},
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2030": {
+    "value": 844000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "reported (LongTermDebtMaturitiesRepaymentsOfPrincipalInYearFive)",
+    "inputs": {},
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "After FY2030": {
+    "value": 1862000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "reported (LongTermDebtMaturitiesRepaymentsOfPrincipalAfterYearFive)",
+    "inputs": {},
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "largest_maturity": {
+   "FY2025": {
+    "value": 1862000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "largest bucket (After FY2030)",
+    "inputs": {
+     "After FY2030": 1862000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "peak_2y_window_share": {
+   "FY2025": {
+    "value": 0.3406988694758479,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "(FY2029 + FY2030) / total_funded_debt",
+    "inputs": {
+     "FY2029+FY2030": 1326000000,
+     "total_funded_debt": 3892000000.0
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "short_term_borrowings_not_reported_treated_as_zero"
+    ],
+    "reason": null
+   }
+  },
+  "implied_interest_rate": {
+   "FY2025": {
+    "value": 0.07098765432098765,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "interest / average total_funded_debt",
+    "inputs": {
+     "interest": 276000000,
+     "average_debt": 3888000000.0
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "short_term_borrowings_not_reported_treated_as_zero",
+     "not_contractual_coupon"
+    ],
+    "reason": null
+   }
+  },
+  "cash_to_debt": {
+   "FY2023": {
+    "value": 0.24703737465815861,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "cash / total_funded_debt",
+    "inputs": {
+     "cash": 1084000000,
+     "total_funded_debt": 4388000000.0
+    },
+    "sources": [
+     "S1"
+    ],
+    "flags": [
+     "ltd_current_not_reported_treated_as_zero",
+     "short_term_borrowings_not_reported_treated_as_zero"
+    ],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 0.17353244078269825,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "cash / total_funded_debt",
+    "inputs": {
+     "cash": 674000000,
+     "total_funded_debt": 3884000000.0
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "short_term_borrowings_not_reported_treated_as_zero"
+    ],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 0.2448612538540596,
+    "unit": "fraction",
+    "status": "ok",
+    "formula": "cash / total_funded_debt",
+    "inputs": {
+     "cash": 953000000,
+     "total_funded_debt": 3892000000.0
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [
+     "short_term_borrowings_not_reported_treated_as_zero"
+    ],
+    "reason": null
+   }
+  },
+  "cash": {
+   "FY2023": {
+    "value": 1084000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "reported (CashAndCashEquivalentsAtCarryingValue)",
+    "inputs": {},
+    "sources": [
+     "S1"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 674000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "reported (CashAndCashEquivalentsAtCarryingValue)",
+    "inputs": {},
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 953000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "reported (CashAndCashEquivalentsAtCarryingValue)",
+    "inputs": {},
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "current_ratio": {
+   "FY2023": {
+    "value": 1.6408068269976726,
+    "unit": "x",
+    "status": "ok",
+    "formula": "current_assets / current_liabilities",
+    "inputs": {
+     "current_assets": 2115000000,
+     "current_liabilities": 1289000000
+    },
+    "sources": [
+     "S1"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 1.4809098294069862,
+    "unit": "x",
+    "status": "ok",
+    "formula": "current_assets / current_liabilities",
+    "inputs": {
+     "current_assets": 1823000000,
+     "current_liabilities": 1231000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 1.2690131992457574,
+    "unit": "x",
+    "status": "ok",
+    "formula": "current_assets / current_liabilities",
+    "inputs": {
+     "current_assets": 2019000000,
+     "current_liabilities": 1591000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "quick_ratio": {
+   "FY2023": {
+    "value": 1.0899922420480992,
+    "unit": "x",
+    "status": "ok",
+    "formula": "(current_assets - inventory) / current_liabilities",
+    "inputs": {
+     "current_assets_less_inventory": 1405000000,
+     "current_liabilities": 1289000000
+    },
+    "sources": [
+     "S1"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 0.8846466287571081,
+    "unit": "x",
+    "status": "ok",
+    "formula": "(current_assets - inventory) / current_liabilities",
+    "inputs": {
+     "current_assets_less_inventory": 1089000000,
+     "current_liabilities": 1231000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 0.8296668761785041,
+    "unit": "x",
+    "status": "ok",
+    "formula": "(current_assets - inventory) / current_liabilities",
+    "inputs": {
+     "current_assets_less_inventory": 1320000000,
+     "current_liabilities": 1591000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "dio": {
+   "FY2022": {
+    "value": 60.112659698025546,
+    "unit": "days",
+    "status": "ok",
+    "formula": "inventory / cogs x 365 days",
+    "inputs": {
+     "inventory": 709000000,
+     "cogs": 4305000000
+    },
+    "sources": [
+     "S3",
+     "S1"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2023": {
+    "value": 61.80538993560697,
+    "unit": "days",
+    "status": "ok",
+    "formula": "inventory / cogs x 365 days",
+    "inputs": {
+     "inventory": 710000000,
+     "cogs": 4193000000
+    },
+    "sources": [
+     "S1",
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 65.77706849987725,
+    "unit": "days",
+    "status": "ok",
+    "formula": "inventory / cogs x 365 days",
+    "inputs": {
+     "inventory": 734000000,
+     "cogs": 4073000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 62.1977084349098,
+    "unit": "days",
+    "status": "ok",
+    "formula": "inventory / cogs x 365 days",
+    "inputs": {
+     "inventory": 699000000,
+     "cogs": 4102000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "dso": {
+   "FY2022": {
+    "value": 10.911375661375661,
+    "unit": "days",
+    "status": "ok",
+    "formula": "receivables / revenue x 365 days",
+    "inputs": {
+     "receivables": 226000000,
+     "revenue": 7560000000
+    },
+    "sources": [
+     "S3",
+     "S1"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2023": {
+    "value": 11.005518912370439,
+    "unit": "days",
+    "status": "ok",
+    "formula": "receivables / revenue x 365 days",
+    "inputs": {
+     "receivables": 224000000,
+     "revenue": 7429000000
+    },
+    "sources": [
+     "S1",
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 10.240180648693034,
+    "unit": "days",
+    "status": "ok",
+    "formula": "receivables / revenue x 365 days",
+    "inputs": {
+     "receivables": 205000000,
+     "revenue": 7307000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 9.011109587162256,
+    "unit": "days",
+    "status": "ok",
+    "formula": "receivables / revenue x 365 days",
+    "inputs": {
+     "receivables": 180000000,
+     "revenue": 7291000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "dpo": {
+   "FY2022": {
+    "value": 38.577235772357724,
+    "unit": "days",
+    "status": "ok",
+    "formula": "payables / cogs x 365 days",
+    "inputs": {
+     "payables": 455000000,
+     "cogs": 4305000000
+    },
+    "sources": [
+     "S3",
+     "S1"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2023": {
+    "value": 33.07894109229669,
+    "unit": "days",
+    "status": "ok",
+    "formula": "payables / cogs x 365 days",
+    "inputs": {
+     "payables": 380000000,
+     "cogs": 4193000000
+    },
+    "sources": [
+     "S1",
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 30.289712742450284,
+    "unit": "days",
+    "status": "ok",
+    "formula": "payables / cogs x 365 days",
+    "inputs": {
+     "payables": 338000000,
+     "cogs": 4073000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 41.37615797172111,
+    "unit": "days",
+    "status": "ok",
+    "formula": "payables / cogs x 365 days",
+    "inputs": {
+     "payables": 465000000,
+     "cogs": 4102000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "ccc": {
+   "FY2022": {
+    "value": 32.446799587043486,
+    "unit": "days",
+    "status": "ok",
+    "formula": "dio + dso - dpo",
+    "inputs": {
+     "dio": 60.112659698025546,
+     "dso": 10.911375661375661,
+     "dpo": 38.577235772357724
+    },
+    "sources": [
+     "S3",
+     "S1"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2023": {
+    "value": 39.731967755680714,
+    "unit": "days",
+    "status": "ok",
+    "formula": "dio + dso - dpo",
+    "inputs": {
+     "dio": 61.80538993560697,
+     "dso": 11.005518912370439,
+     "dpo": 33.07894109229669
+    },
+    "sources": [
+     "S1",
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 45.72753640611999,
+    "unit": "days",
+    "status": "ok",
+    "formula": "dio + dso - dpo",
+    "inputs": {
+     "dio": 65.77706849987725,
+     "dso": 10.240180648693034,
+     "dpo": 30.289712742450284
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 29.83266005035094,
+    "unit": "days",
+    "status": "ok",
+    "formula": "dio + dso - dpo",
+    "inputs": {
+     "dio": 62.1977084349098,
+     "dso": 9.011109587162256,
+     "dpo": 41.37615797172111
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "cfo": {
+   "FY2023": {
+    "value": 954000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "reported (NetCashProvidedByUsedInOperatingActivities)",
+    "inputs": {},
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 886000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "reported (NetCashProvidedByUsedInOperatingActivities)",
+    "inputs": {},
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 1102000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "reported (NetCashProvidedByUsedInOperatingActivities)",
+    "inputs": {},
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "capex": {
+   "FY2023": {
+    "value": 298000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "reported (PaymentsToAcquirePropertyPlantAndEquipment)",
+    "inputs": {},
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 226000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "reported (PaymentsToAcquirePropertyPlantAndEquipment)",
+    "inputs": {},
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 237000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "reported (PaymentsToAcquirePropertyPlantAndEquipment)",
+    "inputs": {},
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "fcf": {
+   "FY2023": {
+    "value": 656000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "cfo - capex",
+    "inputs": {
+     "cfo": 954000000,
+     "capex": 298000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 660000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "cfo - capex",
+    "inputs": {
+     "cfo": 886000000,
+     "capex": 226000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 865000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "cfo - capex",
+    "inputs": {
+     "cfo": 1102000000,
+     "capex": 237000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "distributions": {
+   "FY2023": {
+    "value": 330000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "dividends + buybacks",
+    "inputs": {
+     "dividends": 182000000,
+     "buybacks": 148000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2024": {
+    "value": 578000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "dividends + buybacks",
+    "inputs": {
+     "dividends": 177000000,
+     "buybacks": 401000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   },
+   "FY2025": {
+    "value": 568000000,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "dividends + buybacks",
+    "inputs": {
+     "dividends": 167000000,
+     "buybacks": 401000000
+    },
+    "sources": [
+     "S2"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "market_cap": {
+   "FY2025": {
+    "value": 3835822077.01,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "price x shares_outstanding",
+    "inputs": {
+     "price": 19.39,
+     "shares_outstanding": 197824759
+    },
+    "sources": [
+     "S4"
+    ],
+    "flags": [],
+    "reason": null
+   }
+  },
+  "enterprise_value": {
+   "FY2025": {
+    "value": 6774822077.01,
+    "unit": "usd",
+    "status": "ok",
+    "formula": "market_cap + total_funded_debt - cash",
+    "inputs": {
+     "market_cap": 3835822077.01,
+     "total_funded_debt": 3892000000.0,
+     "cash": 953000000
+    },
+    "sources": [
+     "S4",
+     "S2"
+    ],
+    "flags": [
+     "short_term_borrowings_not_reported_treated_as_zero"
+    ],
+    "reason": null
+   }
+  },
+  "ev_to_ebitda": {
+   "FY2025": {
+    "value": 4.909291360152174,
+    "unit": "x",
+    "status": "estimated",
+    "formula": "enterprise_value / ebitda (FY2025)",
+    "inputs": {
+     "enterprise_value": 6774822077.01,
+     "ebitda": 1380000000
+    },
+    "sources": [
+     "S4",
+     "S2"
+    ],
+    "flags": [
+     "short_term_borrowings_not_reported_treated_as_zero",
+     "depreciation_excludes_amortization"
+    ],
+    "reason": null
+   }
+  }
+ },
+ "series": {
+  "annual_revenue": [
+   {
+    "label": "FY2022",
+    "period_end": "2023-01-28",
+    "value": 7560000000,
+    "yoy": -0.04085257548845467,
+    "status": "ok"
+   },
+   {
+    "label": "FY2023",
+    "period_end": "2024-02-03",
+    "value": 7429000000,
+    "yoy": -0.017328042328042303,
+    "status": "ok"
+   },
+   {
+    "label": "FY2024",
+    "period_end": "2025-02-01",
+    "value": 7307000000,
+    "yoy": -0.016422129492529303,
+    "status": "ok"
+   },
+   {
+    "label": "FY2025",
+    "period_end": "2026-01-31",
+    "value": 7291000000,
+    "yoy": -0.0021896811276858053,
+    "status": "ok"
+   }
+  ],
+  "margin_trend": [
+   {
+    "label": "FY2022",
+    "period_end": "2023-01-28",
+    "gross": 0.4305555555555556,
+    "operating": 0.182010582010582,
+    "net": 0.10582010582010581,
+    "ebitda": 0.21124338624338623,
+    "status": "estimated"
+   },
+   {
+    "label": "FY2023",
+    "period_end": "2024-02-03",
+    "gross": 0.4355902544083995,
+    "operating": 0.17297079014672231,
+    "net": 0.11818548929869431,
+    "ebitda": 0.20918023960156146,
+    "status": "estimated"
+   },
+   {
+    "label": "FY2024",
+    "period_end": "2025-02-01",
+    "gross": 0.44258929793348845,
+    "operating": 0.1732585192281374,
+    "net": 0.10921034624332832,
+    "ebitda": 0.2118516491035993,
+    "status": "estimated"
+   },
+   {
+    "label": "FY2025",
+    "period_end": "2026-01-31",
+    "gross": 0.4373885612398848,
+    "operating": 0.1544369770950487,
+    "net": 0.08901385269510355,
+    "ebitda": 0.1892744479495268,
+    "status": "estimated"
+   }
+  ],
+  "leverage_by_year": [
+   {
+    "label": "FY2022",
+    "period_end": "2023-01-28",
+    "gross_leverage": 3.04445835942392,
+    "net_leverage": 2.2730118973074513,
+    "total_funded_debt": 4862000000.0,
+    "ebitda": 1597000000,
+    "status": "estimated"
+   },
+   {
+    "label": "FY2023",
+    "period_end": "2024-02-03",
+    "gross_leverage": 2.8236808236808235,
+    "net_leverage": 2.126126126126126,
+    "total_funded_debt": 4388000000.0,
+    "ebitda": 1554000000,
+    "status": "estimated"
+   },
+   {
+    "label": "FY2024",
+    "period_end": "2025-02-01",
+    "gross_leverage": 2.509043927648579,
+    "net_leverage": 2.0736434108527133,
+    "total_funded_debt": 3884000000.0,
+    "ebitda": 1548000000,
+    "status": "estimated"
+   },
+   {
+    "label": "FY2025",
+    "period_end": "2026-01-31",
+    "gross_leverage": 2.8202898550724638,
+    "net_leverage": 2.1297101449275364,
+    "total_funded_debt": 3892000000.0,
+    "ebitda": 1380000000,
+    "status": "estimated"
+   }
+  ],
+  "maturities": [
+   {
+    "label": "FY2026",
+    "value": 284000000,
+    "status": "ok"
+   },
+   {
+    "label": "FY2027",
+    "value": 0,
+    "status": "ok"
+   },
+   {
+    "label": "FY2028",
+    "value": 444000000,
+    "status": "ok"
+   },
+   {
+    "label": "FY2029",
+    "value": 482000000,
+    "status": "ok"
+   },
+   {
+    "label": "FY2030",
+    "value": 844000000,
+    "status": "ok"
+   },
+   {
+    "label": "After FY2030",
+    "value": 1862000000,
+    "status": "ok"
+   }
+  ],
+  "working_capital_days": [
+   {
+    "label": "FY2022",
+    "period_end": "2023-01-28",
+    "dio": 60.112659698025546,
+    "dso": 10.911375661375661,
+    "dpo": 38.577235772357724,
+    "ccc": 32.446799587043486,
+    "status": "ok"
+   },
+   {
+    "label": "FY2023",
+    "period_end": "2024-02-03",
+    "dio": 61.80538993560697,
+    "dso": 11.005518912370439,
+    "dpo": 33.07894109229669,
+    "ccc": 39.731967755680714,
+    "status": "ok"
+   },
+   {
+    "label": "FY2024",
+    "period_end": "2025-02-01",
+    "dio": 65.77706849987725,
+    "dso": 10.240180648693034,
+    "dpo": 30.289712742450284,
+    "ccc": 45.72753640611999,
+    "status": "ok"
+   },
+   {
+    "label": "FY2025",
+    "period_end": "2026-01-31",
+    "dio": 62.1977084349098,
+    "dso": 9.011109587162256,
+    "dpo": 41.37615797172111,
+    "ccc": 29.83266005035094,
+    "status": "ok"
+   }
+  ],
+  "debt_composition": [
+   {
+    "label": "FY2023",
+    "period_end": "2024-02-03",
+    "total": 4388000000.0,
+    "status": "ok",
+    "reason": null,
+    "segments": [
+     {
+      "name": "With subsidiary guarantee",
+      "seniority": "senior",
+      "secured": null,
+      "value": 3896000000,
+      "instruments": [
+       {
+        "name": "6.625% notes due Oct 2030",
+        "member": "FixedRate6625NotesDueOctober2030Member",
+        "value": 930000000,
+        "rate": 0.06625,
+        "maturity": "Oct 2030",
+        "tag": "DebtLongtermAndShorttermCombinedAmount",
+        "accn": "0000701985-25-000011"
+       },
+       {
+        "name": "6.875% notes due Nov 2035",
+        "member": "FixedRate6.875NotesDueNovember2035Member",
+        "value": 806000000,
+        "rate": 0.06875,
+        "maturity": "Nov 2035",
+        "tag": "DebtLongtermAndShorttermCombinedAmount",
+        "accn": "0000701985-25-000011"
+       },
+       {
+        "name": "6.75% notes due Jul 2036",
+        "member": "FixedRate6.75NotesDueJuly2036Member",
+        "value": 608000000,
+        "rate": 0.0675,
+        "maturity": "Jul 2036",
+        "tag": "DebtLongtermAndShorttermCombinedAmount",
+        "accn": "0000701985-25-000011"
+       },
+       {
+        "name": "7.5% notes due Jun 2029",
+        "member": "FixedRate7.5NotesDueJune2029Member",
+        "value": 492000000,
+        "rate": 0.075,
+        "maturity": "Jun 2029",
+        "tag": "DebtLongtermAndShorttermCombinedAmount",
+        "accn": "0000701985-25-000011"
+       },
+       {
+        "name": "5.25% notes due Feb 2028",
+        "member": "FixedRate5.25NotesDueFebruary2028Member",
+        "value": 460000000,
+        "rate": 0.0525,
+        "maturity": "Feb 2028",
+        "tag": "DebtLongtermAndShorttermCombinedAmount",
+        "accn": "0000701985-25-000011"
+       },
+       {
+        "name": "9.375% notes due Jul 2025",
+        "member": "A9.375FixedInterestRateNotesdueJuly2025Member",
+        "value": 313000000,
+        "rate": 0.09375,
+        "maturity": "Jul 2025",
+        "tag": "DebtLongtermAndShorttermCombinedAmount",
+        "accn": "0000701985-25-000011"
+       },
+       {
+        "name": "6.694% notes due Jan 2027",
+        "member": "FixedRate6.694NotesDueJanuary2027Member",
+        "value": 287000000,
+        "rate": 0.06694,
+        "maturity": "Jan 2027",
+        "tag": "DebtLongtermAndShorttermCombinedAmount",
+        "accn": "0000701985-25-000011"
+       }
+      ],
+      "accn": "0000701985-25-000011",
+      "source": "S1"
+     },
+     {
+      "name": "Without subsidiary guarantee",
+      "seniority": null,
+      "secured": null,
+      "value": 492000000,
+      "instruments": [
+       {
+        "name": "6.95% debentures due Mar 2033",
+        "member": "FixedRate695DebenturesDueMarch2033Member",
+        "value": 293000000,
+        "rate": 0.0695,
+        "maturity": "Mar 2033",
+        "tag": "DebtLongtermAndShorttermCombinedAmount",
+        "accn": "0000701985-25-000011"
+       },
+       {
+        "name": "7.6% notes due Jul 2037",
+        "member": "FixedRate760NotesDueJuly2037Member",
+        "value": 199000000,
+        "rate": 0.076,
+        "maturity": "Jul 2037",
+        "tag": "DebtLongtermAndShorttermCombinedAmount",
+        "accn": "0000701985-25-000011"
+       }
+      ],
+      "accn": "0000701985-25-000011",
+      "source": "S1"
+     }
+    ],
+    "classified_sum": 4388000000
+   },
+   {
+    "label": "FY2024",
+    "period_end": "2025-02-01",
+    "total": 3884000000.0,
+    "status": "ok",
+    "reason": null,
+    "segments": [
+     {
+      "name": "With subsidiary guarantee",
+      "seniority": "senior",
+      "secured": null,
+      "value": 3401000000,
+      "instruments": [
+       {
+        "name": "6.625% notes due Oct 2030",
+        "member": "FixedRate6625NotesDueOctober2030Member",
+        "value": 838000000,
+        "rate": 0.06625,
+        "maturity": "Oct 2030",
+        "tag": "LongTermDebt",
+        "accn": "0000701985-26-000008"
+       },
+       {
+        "name": "6.875% notes due Nov 2035",
+        "member": "FixedRate6.875NotesDueNovember2035Member",
+        "value": 796000000,
+        "rate": 0.06875,
+        "maturity": "Nov 2035",
+        "tag": "LongTermDebt",
+        "accn": "0000701985-26-000008"
+       },
+       {
+        "name": "6.75% notes due Jul 2036",
+        "member": "FixedRate6.75NotesDueJuly2036Member",
+        "value": 571000000,
+        "rate": 0.0675,
+        "maturity": "Jul 2036",
+        "tag": "LongTermDebt",
+        "accn": "0000701985-26-000008"
+       },
+       {
+        "name": "7.5% notes due Jun 2029",
+        "member": "FixedRate7.5NotesDueJune2029Member",
+        "value": 476000000,
+        "rate": 0.075,
+        "maturity": "Jun 2029",
+        "tag": "LongTermDebt",
+        "accn": "0000701985-26-000008"
+       },
+       {
+        "name": "5.25% notes due Feb 2028",
+        "member": "FixedRate5.25NotesDueFebruary2028Member",
+        "value": 443000000,
+        "rate": 0.0525,
+        "maturity": "Feb 2028",
+        "tag": "LongTermDebt",
+        "accn": "0000701985-26-000008"
+       },
+       {
+        "name": "6.694% notes due Jan 2027",
+        "member": "FixedRate6.694NotesDueJanuary2027Member",
+        "value": 277000000,
+        "rate": 0.06694,
+        "maturity": "Jan 2027",
+        "tag": "LongTermDebt",
+        "accn": "0000701985-26-000008"
+       },
+       {
+        "name": "9.375% notes due Jul 2025",
+        "member": "A9.375FixedInterestRateNotesdueJuly2025Member",
+        "value": 0,
+        "rate": 0.09375,
+        "maturity": "Jul 2025",
+        "tag": "DebtLongtermAndShorttermCombinedAmount",
+        "accn": "0000701985-25-000011"
+       }
+      ],
+      "accn": "0000701985-26-000008",
+      "source": "S2"
+     },
+     {
+      "name": "Without subsidiary guarantee",
+      "seniority": null,
+      "secured": null,
+      "value": 483000000,
+      "instruments": [
+       {
+        "name": "6.95% debentures due Mar 2033",
+        "member": "FixedRate695DebenturesDueMarch2033Member",
+        "value": 283000000,
+        "rate": 0.0695,
+        "maturity": "Mar 2033",
+        "tag": "LongTermDebt",
+        "accn": "0000701985-26-000008"
+       },
+       {
+        "name": "7.6% notes due Jul 2037",
+        "member": "FixedRate760NotesDueJuly2037Member",
+        "value": 200000000,
+        "rate": 0.076,
+        "maturity": "Jul 2037",
+        "tag": "LongTermDebt",
+        "accn": "0000701985-26-000008"
+       }
+      ],
+      "accn": "0000701985-26-000008",
+      "source": "S2"
+     }
+    ],
+    "classified_sum": 3884000000
+   },
+   {
+    "label": "FY2025",
+    "period_end": "2026-01-31",
+    "total": 3892000000.0,
+    "status": "ok",
+    "reason": null,
+    "segments": [
+     {
+      "name": "With subsidiary guarantee",
+      "seniority": "senior",
+      "secured": null,
+      "value": 3408000000,
+      "instruments": [
+       {
+        "name": "6.625% notes due Oct 2030",
+        "member": "FixedRate6625NotesDueOctober2030Member",
+        "value": 839000000,
+        "rate": 0.06625,
+        "maturity": "Oct 2030",
+        "tag": "LongTermDebt",
+        "accn": "0000701985-26-000008"
+       },
+       {
+        "name": "6.875% notes due Nov 2035",
+        "member": "FixedRate6.875NotesDueNovember2035Member",
+        "value": 797000000,
+        "rate": 0.06875,
+        "maturity": "Nov 2035",
+        "tag": "LongTermDebt",
+        "accn": "0000701985-26-000008"
+       },
+       {
+        "name": "6.75% notes due Jul 2036",
+        "member": "FixedRate6.75NotesDueJuly2036Member",
+        "value": 571000000,
+        "rate": 0.0675,
+        "maturity": "Jul 2036",
+        "tag": "LongTermDebt",
+        "accn": "0000701985-26-000008"
+       },
+       {
+        "name": "7.5% notes due Jun 2029",
+        "member": "FixedRate7.5NotesDueJune2029Member",
+        "value": 477000000,
+        "rate": 0.075,
+        "maturity": "Jun 2029",
+        "tag": "LongTermDebt",
+        "accn": "0000701985-26-000008"
+       },
+       {
+        "name": "5.25% notes due Feb 2028",
+        "member": "FixedRate5.25NotesDueFebruary2028Member",
+        "value": 444000000,
+        "rate": 0.0525,
+        "maturity": "Feb 2028",
+        "tag": "LongTermDebt",
+        "accn": "0000701985-26-000008"
+       },
+       {
+        "name": "6.694% notes due Jan 2027",
+        "member": "FixedRate6.694NotesDueJanuary2027Member",
+        "value": 280000000,
+        "rate": 0.06694,
+        "maturity": "Jan 2027",
+        "tag": "LongTermDebt",
+        "accn": "0000701985-26-000008"
+       }
+      ],
+      "accn": "0000701985-26-000008",
+      "source": "S2"
+     },
+     {
+      "name": "Without subsidiary guarantee",
+      "seniority": null,
+      "secured": null,
+      "value": 484000000,
+      "instruments": [
+       {
+        "name": "6.95% debentures due Mar 2033",
+        "member": "FixedRate695DebenturesDueMarch2033Member",
+        "value": 284000000,
+        "rate": 0.0695,
+        "maturity": "Mar 2033",
+        "tag": "LongTermDebt",
+        "accn": "0000701985-26-000008"
+       },
+       {
+        "name": "7.6% notes due Jul 2037",
+        "member": "FixedRate760NotesDueJuly2037Member",
+        "value": 200000000,
+        "rate": 0.076,
+        "maturity": "Jul 2037",
+        "tag": "LongTermDebt",
+        "accn": "0000701985-26-000008"
+       }
+      ],
+      "accn": "0000701985-26-000008",
+      "source": "S2"
+     }
+    ],
+    "classified_sum": 3892000000
+   }
+  ]
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "form": "10-K",
+   "filed": "2025-03-14",
+   "url": "https://www.sec.gov/Archives/edgar/data/701985/000070198525000011/bbwi-20250201.htm",
+   "period": "2025-02-01"
+  },
+  {
+   "id": "S2",
+   "form": "10-K",
+   "filed": "2026-03-12",
+   "url": "https://www.sec.gov/Archives/edgar/data/701985/000070198526000008/bbwi-20260131.htm",
+   "period": "2026-01-31"
+  },
+  {
+   "id": "S3",
+   "form": "10-K",
+   "filed": "2024-03-22",
+   "url": "https://www.sec.gov/Archives/edgar/data/701985/000070198524000010/bbwi-20240203.htm",
+   "period": "2024-02-03"
+  },
+  {
+   "id": "S4",
+   "form": "10-Q",
+   "filed": "2026-11-19",
+   "url": "https://www.sec.gov/Archives/edgar/data/701985/000070198526000033/bbwi-20261031.htm",
+   "period": "2026-10-31"
+  }
+ ],
+ "checks": [
+  {
+   "name": "debt_blocks_match_total",
+   "period": "FY2023",
+   "passed": true,
+   "detail": "debt blocks 4388000000 vs total funded debt 4388000000.0"
+  },
+  {
+   "name": "debt_blocks_match_total",
+   "period": "FY2024",
+   "passed": true,
+   "detail": "debt blocks 3884000000 vs total funded debt 3884000000.0"
+  },
+  {
+   "name": "debt_blocks_match_total",
+   "period": "FY2025",
+   "passed": true,
+   "detail": "debt blocks 3892000000 vs total funded debt 3892000000.0"
+  },
+  {
+   "name": "quarters_sum_to_year",
+   "period": "FY2022",
+   "passed": true,
+   "detail": "quarters 7561000000 vs annual 7560000000"
+  },
+  {
+   "name": "quarters_sum_to_year",
+   "period": "FY2023",
+   "passed": true,
+   "detail": "quarters 7429000000 vs annual 7429000000"
+  },
+  {
+   "name": "quarters_sum_to_year",
+   "period": "FY2024",
+   "passed": true,
+   "detail": "quarters 7307000000 vs annual 7307000000"
+  },
+  {
+   "name": "quarters_sum_to_year",
+   "period": "FY2025",
+   "passed": true,
+   "detail": "quarters 7291000000 vs annual 7291000000"
+  },
+  {
+   "name": "balance_sheet_balances",
+   "period": "FY2023",
+   "passed": true,
+   "detail": "assets 5463000000 vs liabilities+equity 5463000000"
+  },
+  {
+   "name": "balance_sheet_balances",
+   "period": "FY2024",
+   "passed": true,
+   "detail": "assets 4872000000 vs liabilities+equity 4872000000"
+  },
+  {
+   "name": "balance_sheet_balances",
+   "period": "FY2025",
+   "passed": true,
+   "detail": "assets 5069000000 vs liabilities+equity 5069000000"
+  },
+  {
+   "name": "maturities_match_debt",
+   "period": "FY2025",
+   "passed": true,
+   "detail": "maturities 3916000000 vs total funded debt 3892000000.0"
+  },
+  {
+   "name": "ltm_cross_check",
+   "period": "LTM",
+   "passed": true,
+   "detail": ""
+  }
+ ],
+ "restatements": [
+  {
+   "item": "cash",
+   "tag": "CashAndCashEquivalentsAtCarryingValue",
+   "period_start": null,
+   "period_end": "2020-10-31",
+   "original": 2622000000,
+   "restated": 2433000000,
+   "filed": "2021-12-03"
+  },
+  {
+   "item": "cash",
+   "tag": "CashAndCashEquivalentsAtCarryingValue",
+   "period_start": null,
+   "period_end": "2021-01-30",
+   "original": 3903000000,
+   "restated": 3568000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "cash",
+   "tag": "CashAndCashEquivalentsAtCarryingValue",
+   "period_start": null,
+   "period_end": "2021-05-01",
+   "original": 2807000000,
+   "restated": 2475000000,
+   "filed": "2022-06-02"
+  },
+  {
+   "item": "cash",
+   "tag": "CashAndCashEquivalentsAtCarryingValue",
+   "period_start": null,
+   "period_end": "2021-07-31",
+   "original": 1988000000,
+   "restated": 1695000000,
+   "filed": "2022-09-02"
+  },
+  {
+   "item": "cogs",
+   "tag": "CostOfGoodsAndServicesSold",
+   "period_start": "2019-02-03",
+   "period_end": "2020-02-01",
+   "original": 8464000000,
+   "restated": 3018000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "cogs",
+   "tag": "CostOfGoodsAndServicesSold",
+   "period_start": "2020-02-02",
+   "period_end": "2020-10-31",
+   "original": 4669000000,
+   "restated": 2027000000,
+   "filed": "2021-12-03"
+  },
+  {
+   "item": "cogs",
+   "tag": "CostOfGoodsAndServicesSold",
+   "period_start": "2020-08-02",
+   "period_end": "2020-10-31",
+   "original": 1696000000,
+   "restated": 839000000,
+   "filed": "2021-12-03"
+  },
+  {
+   "item": "cogs",
+   "tag": "CostOfGoodsAndServicesSold",
+   "period_start": "2020-02-02",
+   "period_end": "2021-01-30",
+   "original": 7180000000,
+   "restated": 3338000000,
+   "filed": "2023-03-17"
+  },
+  {
+   "item": "cogs",
+   "tag": "CostOfGoodsAndServicesSold",
+   "period_start": "2021-01-31",
+   "period_end": "2021-05-01",
+   "original": 1610000000,
+   "restated": 728000000,
+   "filed": "2022-06-02"
+  },
+  {
+   "item": "cogs",
+   "tag": "CostOfGoodsAndServicesSold",
+   "period_start": "2021-01-31",
+   "period_end": "2021-07-31",
+   "original": 3429000000,
+   "restated": 1603000000,
+   "filed": "2022-09-02"
+  },
+  {
+   "item": "cogs",
+   "tag": "CostOfGoodsAndServicesSold",
+   "period_start": "2021-05-02",
+   "period_end": "2021-07-31",
+   "original": 1820000000,
+   "restated": 876000000,
+   "filed": "2022-09-02"
+  },
+  {
+   "item": "diluted_shares",
+   "tag": "WeightedAverageNumberOfDilutedSharesOutstanding",
+   "period_start": "2019-02-03",
+   "period_end": "2020-02-01",
+   "original": 276000000,
+   "restated": 278000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "diluted_shares",
+   "tag": "WeightedAverageNumberOfDilutedSharesOutstanding",
+   "period_start": "2020-02-02",
+   "period_end": "2020-10-31",
+   "original": 278000000,
+   "restated": 281000000,
+   "filed": "2021-12-03"
+  },
+  {
+   "item": "dividends",
+   "tag": "PaymentsOfDividends",
+   "period_start": "2022-01-30",
+   "period_end": "2022-04-30",
+   "original": 48000000,
+   "restated": 48000000,
+   "filed": "2025-03-14"
+  },
+  {
+   "item": "dividends",
+   "tag": "PaymentsOfDividends",
+   "period_start": "2022-05-01",
+   "period_end": "2022-07-30",
+   "original": 46000000,
+   "restated": 46000000,
+   "filed": "2025-03-14"
+  },
+  {
+   "item": "dividends",
+   "tag": "PaymentsOfDividends",
+   "period_start": "2025-02-02",
+   "period_end": "2025-05-03",
+   "original": 43000000,
+   "restated": 43000000,
+   "filed": "2026-03-12"
+  },
+  {
+   "item": "dividends",
+   "tag": "PaymentsOfDividends",
+   "period_start": "2025-05-04",
+   "period_end": "2025-08-02",
+   "original": 42000000,
+   "restated": 42000000,
+   "filed": "2026-03-12"
+  },
+  {
+   "item": "gross_profit",
+   "tag": "GrossProfit",
+   "period_start": "2019-02-03",
+   "period_end": "2020-02-01",
+   "original": 4450000000,
+   "restated": 2387000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "gross_profit",
+   "tag": "GrossProfit",
+   "period_start": "2020-02-02",
+   "period_end": "2020-05-02",
+   "original": 288000000,
+   "restated": 268000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "gross_profit",
+   "tag": "GrossProfit",
+   "period_start": "2020-05-03",
+   "period_end": "2020-08-01",
+   "original": 711000000,
+   "restated": 559000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "gross_profit",
+   "tag": "GrossProfit",
+   "period_start": "2020-02-02",
+   "period_end": "2020-10-31",
+   "original": 2360000000,
+   "restated": 1689000000,
+   "filed": "2021-12-03"
+  },
+  {
+   "item": "gross_profit",
+   "tag": "GrossProfit",
+   "period_start": "2020-08-02",
+   "period_end": "2020-10-31",
+   "original": 1359000000,
+   "restated": 863000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "gross_profit",
+   "tag": "GrossProfit",
+   "period_start": "2020-02-02",
+   "period_end": "2021-01-30",
+   "original": 4667000000,
+   "restated": 3096000000,
+   "filed": "2023-03-17"
+  },
+  {
+   "item": "gross_profit",
+   "tag": "GrossProfit",
+   "period_start": "2020-11-01",
+   "period_end": "2021-01-30",
+   "original": 2309000000,
+   "restated": 1407000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "gross_profit",
+   "tag": "GrossProfit",
+   "period_start": "2021-01-31",
+   "period_end": "2021-05-01",
+   "original": 1414000000,
+   "restated": 742000000,
+   "filed": "2023-03-17"
+  },
+  {
+   "item": "gross_profit",
+   "tag": "GrossProfit",
+   "period_start": "2021-01-31",
+   "period_end": "2021-07-31",
+   "original": 2912000000,
+   "restated": 1570000000,
+   "filed": "2022-09-02"
+  },
+  {
+   "item": "gross_profit",
+   "tag": "GrossProfit",
+   "period_start": "2021-05-02",
+   "period_end": "2021-07-31",
+   "original": 1498000000,
+   "restated": 828000000,
+   "filed": "2023-03-17"
+  },
+  {
+   "item": "income_tax_expense",
+   "tag": "IncomeTaxExpenseBenefit",
+   "period_start": "2019-02-03",
+   "period_end": "2020-02-01",
+   "original": 185000000,
+   "restated": 148000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "income_tax_expense",
+   "tag": "IncomeTaxExpenseBenefit",
+   "period_start": "2020-02-02",
+   "period_end": "2020-10-31",
+   "original": -47000000,
+   "restated": 63000000,
+   "filed": "2021-12-03"
+  },
+  {
+   "item": "income_tax_expense",
+   "tag": "IncomeTaxExpenseBenefit",
+   "period_start": "2020-08-02",
+   "period_end": "2020-10-31",
+   "original": 79000000,
+   "restated": 69000000,
+   "filed": "2021-12-03"
+  },
+  {
+   "item": "income_tax_expense",
+   "tag": "IncomeTaxExpenseBenefit",
+   "period_start": "2020-02-02",
+   "period_end": "2021-01-30",
+   "original": 248000000,
+   "restated": 257000000,
+   "filed": "2023-03-17"
+  },
+  {
+   "item": "income_tax_expense",
+   "tag": "IncomeTaxExpenseBenefit",
+   "period_start": "2021-01-31",
+   "period_end": "2021-05-01",
+   "original": 76000000,
+   "restated": 28000000,
+   "filed": "2022-06-02"
+  },
+  {
+   "item": "income_tax_expense",
+   "tag": "IncomeTaxExpenseBenefit",
+   "period_start": "2021-01-31",
+   "period_end": "2021-07-31",
+   "original": 202000000,
+   "restated": 100000000,
+   "filed": "2022-09-02"
+  },
+  {
+   "item": "income_tax_expense",
+   "tag": "IncomeTaxExpenseBenefit",
+   "period_start": "2021-05-02",
+   "period_end": "2021-07-31",
+   "original": 125000000,
+   "restated": 72000000,
+   "filed": "2022-09-02"
+  },
+  {
+   "item": "interest_expense",
+   "tag": "InterestExpense",
+   "period_start": "2019-02-03",
+   "period_end": "2020-02-01",
+   "original": 378000000,
+   "restated": 370000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "interest_expense",
+   "tag": "InterestExpense",
+   "period_start": "2020-02-02",
+   "period_end": "2020-10-31",
+   "original": 322000000,
+   "restated": 317000000,
+   "filed": "2021-12-03"
+  },
+  {
+   "item": "interest_expense",
+   "tag": "InterestExpense",
+   "period_start": "2020-08-02",
+   "period_end": "2020-10-31",
+   "original": 121000000,
+   "restated": 119000000,
+   "filed": "2021-12-03"
+  },
+  {
+   "item": "interest_expense",
+   "tag": "InterestExpense",
+   "period_start": "2020-02-02",
+   "period_end": "2021-01-30",
+   "original": 438000000,
+   "restated": 432000000,
+   "filed": "2023-03-17"
+  },
+  {
+   "item": "interest_expense",
+   "tag": "InterestExpense",
+   "period_start": "2021-01-31",
+   "period_end": "2021-07-31",
+   "original": 212000000,
+   "restated": 210000000,
+   "filed": "2022-09-02"
+  },
+  {
+   "item": "interest_expense",
+   "tag": "InterestExpense",
+   "period_start": "2021-05-02",
+   "period_end": "2021-07-31",
+   "original": 99000000,
+   "restated": 97000000,
+   "filed": "2022-09-02"
+  },
+  {
+   "item": "interest_paid",
+   "tag": "InterestPaid",
+   "period_start": "2019-02-03",
+   "period_end": "2020-02-01",
+   "original": 363000000,
+   "restated": 357000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "interest_paid",
+   "tag": "InterestPaid",
+   "period_start": "2020-02-02",
+   "period_end": "2021-01-30",
+   "original": 418000000,
+   "restated": 415000000,
+   "filed": "2023-03-17"
+  },
+  {
+   "item": "inventory",
+   "tag": "InventoryNet",
+   "period_start": null,
+   "period_end": "2020-10-31",
+   "original": 1865000000,
+   "restated": 883000000,
+   "filed": "2021-12-03"
+  },
+  {
+   "item": "inventory",
+   "tag": "InventoryNet",
+   "period_start": null,
+   "period_end": "2021-01-30",
+   "original": 1273000000,
+   "restated": 572000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "inventory",
+   "tag": "InventoryNet",
+   "period_start": null,
+   "period_end": "2021-05-01",
+   "original": 1397000000,
+   "restated": 636000000,
+   "filed": "2022-06-02"
+  },
+  {
+   "item": "inventory",
+   "tag": "InventoryNet",
+   "period_start": null,
+   "period_end": "2021-07-31",
+   "original": 1473000000,
+   "restated": 728000000,
+   "filed": "2022-09-02"
+  },
+  {
+   "item": "ltd_noncurrent",
+   "tag": "LongTermDebtNoncurrent",
+   "period_start": null,
+   "period_end": "2020-10-31",
+   "original": 6451000000,
+   "restated": 6364000000,
+   "filed": "2021-12-03"
+  },
+  {
+   "item": "ltd_noncurrent",
+   "tag": "LongTermDebtNoncurrent",
+   "period_start": null,
+   "period_end": "2021-07-31",
+   "original": 5938000000,
+   "restated": 5346000000,
+   "filed": "2022-09-02"
+  },
+  {
+   "item": "op_lease_cost",
+   "tag": "OperatingLeaseCost",
+   "period_start": "2019-02-03",
+   "period_end": "2020-02-01",
+   "original": 769000000,
+   "restated": 207000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "op_lease_cost",
+   "tag": "OperatingLeaseCost",
+   "period_start": "2020-02-02",
+   "period_end": "2021-01-30",
+   "original": 744000000,
+   "restated": 223000000,
+   "filed": "2023-03-17"
+  },
+  {
+   "item": "op_lease_liability_current",
+   "tag": "OperatingLeaseLiabilityCurrent",
+   "period_start": null,
+   "period_end": "2020-10-31",
+   "original": 625000000,
+   "restated": 182000000,
+   "filed": "2021-12-03"
+  },
+  {
+   "item": "op_lease_liability_current",
+   "tag": "OperatingLeaseLiabilityCurrent",
+   "period_start": null,
+   "period_end": "2021-01-30",
+   "original": 594000000,
+   "restated": 173000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "op_lease_liability_current",
+   "tag": "OperatingLeaseLiabilityCurrent",
+   "period_start": null,
+   "period_end": "2021-05-01",
+   "original": 504000000,
+   "restated": 149000000,
+   "filed": "2022-06-02"
+  },
+  {
+   "item": "op_lease_liability_current",
+   "tag": "OperatingLeaseLiabilityCurrent",
+   "period_start": null,
+   "period_end": "2021-07-31",
+   "original": 480000000,
+   "restated": 148000000,
+   "filed": "2022-09-02"
+  },
+  {
+   "item": "op_lease_liability_noncurrent",
+   "tag": "OperatingLeaseLiabilityNoncurrent",
+   "period_start": null,
+   "period_end": "2020-10-31",
+   "original": 2566000000,
+   "restated": 857000000,
+   "filed": "2021-12-03"
+  },
+  {
+   "item": "op_lease_liability_noncurrent",
+   "tag": "OperatingLeaseLiabilityNoncurrent",
+   "period_start": null,
+   "period_end": "2021-01-30",
+   "original": 2495000000,
+   "restated": 942000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "op_lease_liability_noncurrent",
+   "tag": "OperatingLeaseLiabilityNoncurrent",
+   "period_start": null,
+   "period_end": "2021-05-01",
+   "original": 2504000000,
+   "restated": 963000000,
+   "filed": "2022-06-02"
+  },
+  {
+   "item": "op_lease_liability_noncurrent",
+   "tag": "OperatingLeaseLiabilityNoncurrent",
+   "period_start": null,
+   "period_end": "2021-07-31",
+   "original": 2476000000,
+   "restated": 1020000000,
+   "filed": "2022-09-02"
+  },
+  {
+   "item": "operating_income",
+   "tag": "OperatingIncomeLoss",
+   "period_start": "2019-02-03",
+   "period_end": "2020-02-01",
+   "original": 258000000,
+   "restated": 1040000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "operating_income",
+   "tag": "OperatingIncomeLoss",
+   "period_start": "2020-02-02",
+   "period_end": "2020-05-02",
+   "original": -318000000,
+   "restated": 36000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "operating_income",
+   "tag": "OperatingIncomeLoss",
+   "period_start": "2020-05-03",
+   "period_end": "2020-08-01",
+   "original": 44000000,
+   "restated": 263000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "operating_income",
+   "tag": "OperatingIncomeLoss",
+   "period_start": "2020-02-02",
+   "period_end": "2020-10-31",
+   "original": 307000000,
+   "restated": 735000000,
+   "filed": "2021-12-03"
+  },
+  {
+   "item": "operating_income",
+   "tag": "OperatingIncomeLoss",
+   "period_start": "2020-08-02",
+   "period_end": "2020-10-31",
+   "original": 581000000,
+   "restated": 436000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "operating_income",
+   "tag": "OperatingIncomeLoss",
+   "period_start": "2020-02-02",
+   "period_end": "2021-01-30",
+   "original": 1580000000,
+   "restated": 1604000000,
+   "filed": "2023-03-17"
+  },
+  {
+   "item": "operating_income",
+   "tag": "OperatingIncomeLoss",
+   "period_start": "2020-11-01",
+   "period_end": "2021-01-30",
+   "original": 1273000000,
+   "restated": 870000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "operating_income",
+   "tag": "OperatingIncomeLoss",
+   "period_start": "2021-01-31",
+   "period_end": "2021-05-01",
+   "original": 572000000,
+   "restated": 337000000,
+   "filed": "2023-03-17"
+  },
+  {
+   "item": "operating_income",
+   "tag": "OperatingIncomeLoss",
+   "period_start": "2021-01-31",
+   "period_end": "2021-07-31",
+   "original": 1171000000,
+   "restated": 721000000,
+   "filed": "2022-09-02"
+  },
+  {
+   "item": "operating_income",
+   "tag": "OperatingIncomeLoss",
+   "period_start": "2021-05-02",
+   "period_end": "2021-07-31",
+   "original": 599000000,
+   "restated": 384000000,
+   "filed": "2023-03-17"
+  },
+  {
+   "item": "payables",
+   "tag": "AccountsPayableCurrent",
+   "period_start": null,
+   "period_end": "2020-10-31",
+   "original": 1101000000,
+   "restated": 553000000,
+   "filed": "2021-12-03"
+  },
+  {
+   "item": "payables",
+   "tag": "AccountsPayableCurrent",
+   "period_start": null,
+   "period_end": "2021-01-30",
+   "original": 683000000,
+   "restated": 345000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "payables",
+   "tag": "AccountsPayableCurrent",
+   "period_start": null,
+   "period_end": "2021-05-01",
+   "original": 735000000,
+   "restated": 369000000,
+   "filed": "2022-06-02"
+  },
+  {
+   "item": "payables",
+   "tag": "AccountsPayableCurrent",
+   "period_start": null,
+   "period_end": "2021-07-31",
+   "original": 838000000,
+   "restated": 460000000,
+   "filed": "2022-09-02"
+  },
+  {
+   "item": "pretax_income",
+   "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "period_start": "2019-02-03",
+   "period_end": "2020-02-01",
+   "original": -181000000,
+   "restated": 608000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "pretax_income",
+   "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "period_start": "2020-02-02",
+   "period_end": "2020-05-02",
+   "original": -412000000,
+   "restated": -54000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "pretax_income",
+   "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "period_start": "2020-05-03",
+   "period_end": "2020-08-01",
+   "original": -60000000,
+   "restated": 160000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "pretax_income",
+   "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "period_start": "2020-08-02",
+   "period_end": "2020-10-31",
+   "original": 410000000,
+   "restated": 265000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "pretax_income",
+   "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "period_start": "2020-02-02",
+   "period_end": "2021-01-30",
+   "original": 1092000000,
+   "restated": 1122000000,
+   "filed": "2023-03-17"
+  },
+  {
+   "item": "pretax_income",
+   "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "period_start": "2020-11-01",
+   "period_end": "2021-01-30",
+   "original": 1154000000,
+   "restated": 751000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "receivables",
+   "tag": "AccountsReceivableNetCurrent",
+   "period_start": null,
+   "period_end": "2020-10-31",
+   "original": 297000000,
+   "restated": 161000000,
+   "filed": "2021-12-03"
+  },
+  {
+   "item": "receivables",
+   "tag": "AccountsReceivableNetCurrent",
+   "period_start": null,
+   "period_end": "2021-01-30",
+   "original": 269000000,
+   "restated": 148000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "receivables",
+   "tag": "AccountsReceivableNetCurrent",
+   "period_start": null,
+   "period_end": "2021-05-01",
+   "original": 221000000,
+   "restated": 110000000,
+   "filed": "2022-06-02"
+  },
+  {
+   "item": "receivables",
+   "tag": "AccountsReceivableNetCurrent",
+   "period_start": null,
+   "period_end": "2021-07-31",
+   "original": 230000000,
+   "restated": 131000000,
+   "filed": "2022-09-02"
+  },
+  {
+   "item": "revenue",
+   "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "period_start": "2019-02-03",
+   "period_end": "2020-02-01",
+   "original": 12914000000,
+   "restated": 5405000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "revenue",
+   "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "period_start": "2020-02-02",
+   "period_end": "2020-05-02",
+   "original": 1654000000,
+   "restated": 760000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "revenue",
+   "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "period_start": "2020-05-03",
+   "period_end": "2020-08-01",
+   "original": 2319000000,
+   "restated": 1253000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "revenue",
+   "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "period_start": "2020-02-02",
+   "period_end": "2020-10-31",
+   "original": 7029000000,
+   "restated": 3716000000,
+   "filed": "2021-12-03"
+  },
+  {
+   "item": "revenue",
+   "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "period_start": "2020-08-02",
+   "period_end": "2020-10-31",
+   "original": 3055000000,
+   "restated": 1702000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "revenue",
+   "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "period_start": "2020-02-02",
+   "period_end": "2021-01-30",
+   "original": 11847000000,
+   "restated": 6434000000,
+   "filed": "2023-03-17"
+  },
+  {
+   "item": "revenue",
+   "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "period_start": "2020-11-01",
+   "period_end": "2021-01-30",
+   "original": 4819000000,
+   "restated": 2719000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "revenue",
+   "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "period_start": "2021-01-31",
+   "period_end": "2021-05-01",
+   "original": 3024000000,
+   "restated": 1470000000,
+   "filed": "2023-03-17"
+  },
+  {
+   "item": "revenue",
+   "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "period_start": "2021-01-31",
+   "period_end": "2021-07-31",
+   "original": 6341000000,
+   "restated": 3173000000,
+   "filed": "2022-09-02"
+  },
+  {
+   "item": "revenue",
+   "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "period_start": "2021-05-02",
+   "period_end": "2021-07-31",
+   "original": 3318000000,
+   "restated": 1704000000,
+   "filed": "2023-03-17"
+  },
+  {
+   "item": "sga",
+   "tag": "SellingGeneralAndAdministrativeExpense",
+   "period_start": "2019-02-03",
+   "period_end": "2020-02-01",
+   "original": 3472000000,
+   "restated": 1347000000,
+   "filed": "2022-03-18"
+  },
+  {
+   "item": "sga",
+   "tag": "SellingGeneralAndAdministrativeExpense",
+   "period_start": "2020-02-02",
+   "period_end": "2020-10-31",
+   "original": 2053000000,
+   "restated": 954000000,
+   "filed": "2021-12-03"
+  },
+  {
+   "item": "sga",
+   "tag": "SellingGeneralAndAdministrativeExpense",
+   "period_start": "2020-08-02",
+   "period_end": "2020-10-31",
+   "original": 778000000,
+   "restated": 427000000,
+   "filed": "2021-12-03"
+  },
+  {
+   "item": "sga",
+   "tag": "SellingGeneralAndAdministrativeExpense",
+   "period_start": "2020-02-02",
+   "period_end": "2021-01-30",
+   "original": 3087000000,
+   "restated": 1492000000,
+   "filed": "2023-03-17"
+  },
+  {
+   "item": "sga",
+   "tag": "SellingGeneralAndAdministrativeExpense",
+   "period_start": "2021-01-31",
+   "period_end": "2021-05-01",
+   "original": 842000000,
+   "restated": 405000000,
+   "filed": "2022-06-02"
+  },
+  {
+   "item": "sga",
+   "tag": "SellingGeneralAndAdministrativeExpense",
+   "period_start": "2021-01-31",
+   "period_end": "2021-07-31",
+   "original": 1741000000,
+   "restated": 849000000,
+   "filed": "2022-09-02"
+  },
+  {
+   "item": "sga",
+   "tag": "SellingGeneralAndAdministrativeExpense",
+   "period_start": "2021-05-02",
+   "period_end": "2021-07-31",
+   "original": 899000000,
+   "restated": 444000000,
+   "filed": "2022-09-02"
+  }
+ ],
+ "config_used": {
+  "headline_period": "FY",
+  "fy_columns": 3,
+  "show_ltm": false,
+  "quarterly_working_capital": false,
+  "trend_years": 4,
+  "leases_in_debt": false,
+  "leases_in_fixed_charges": false,
+  "net_debt_deducts_st_investments": false,
+  "maintenance_capex_proxy": "capex",
+  "fccr_deduct_taxes": false,
+  "fccr_deduct_distributions": false,
+  "fccr_reference": 1.2,
+  "leverage_max": null,
+  "balance_basis": "end",
+  "maturity_tolerance": 0.05,
+  "debt_split_tolerance": 0.005,
+  "ltm_tolerance": 0.005,
+  "quarter_sum_tolerance": 0.0005,
+  "margin_limits": [
+   -1.0,
+   1.0
+  ],
+  "leverage_review": 20.0,
+  "days_review": 1000.0,
+  "yoy_review": 0.5
+ }
+}

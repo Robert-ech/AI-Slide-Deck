@@ -2,6 +2,7 @@ import OpenAI from "openai";
 import { z } from "zod";
 import { zodTextFormat } from "openai/helpers/zod";
 import type { Insight, Metric, Source, TrendPoint } from "./types";
+import { draftInsightsWithGemini, geminiConfigured } from "./insights-gemini";   // local integration
 
 const InsightSchema = z.object({
   insights: z.array(z.object({
@@ -53,8 +54,17 @@ export function fallbackInsights(
 
 export async function generateInsights(
   metrics: Metric[], sources: Source[], annual: TrendPoint[], factSource: Map<string, string>,
-): Promise<{ insights: Insight[]; mode: "openai" | "local-draft"; warning?: string }> {
+): Promise<{ insights: Insight[]; mode: "openai" | "gemini" | "local-draft"; warning?: string }> {
   const fallback = fallbackInsights(metrics, sources, annual, factSource);
+  // Local integration: with no OpenAI key, draft with Gemini (LLM_API_KEY) when it is set; same rules, same fallback.
+  if (geminiConfigured()) {
+    try {
+      return { insights: await draftInsightsWithGemini({ metrics, sources, annual, factSource }), mode: "gemini" };
+    } catch (error) {
+      return { insights: fallback, mode: "local-draft",
+        warning: `Gemini draft was unavailable; local observations were used. ${error instanceof Error ? error.message : "Unknown error"}` };
+    }
+  }
   if (!process.env.OPENAI_API_KEY) {
     return { insights: fallback, mode: "local-draft", warning: "OPENAI_API_KEY is not set; the memo contains editable local draft observations." };
   }

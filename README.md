@@ -1,6 +1,6 @@
 # Fieldnote: local credit research memo
 
-Fieldnote is a private, single-analyst Next.js workbench for public- and private-company credit research. It turns collected evidence into a cited two-page memo. Walmart and Microsoft FY2026 are fixed, manually reconciled public pilot previews; a newly generated public memo uses the SEC data available when it runs.
+Fieldnote is a private, single-analyst Next.js workbench for public- and private-company credit research. It turns collected evidence into a cited memo. Walmart and Microsoft FY2026 are fixed, manually reconciled two-page previews; public memos generated through the integrated metrics pipeline add a third credit-detail page.
 
 ## Run locally
 
@@ -15,14 +15,14 @@ Open the local address printed by Next.js. The server binds to 127.0.0.1. You ca
 ## Workbench and memo
 
 1. Search by company name or ticker and select a company. The fixed Walmart and Microsoft preview buttons are design and reconciliation references.
-2. Generate a draft from SEC company facts and submissions. The calculator retains concept, unit, period, accession, filed date, and source URL for each selected filing fact. It aligns periods before combining facts and shows an explicit N/A reason when it cannot support a calculation.
-3. Review the two letter-sized memo pages. Page 1 shows supported measures from the provisional six (revenue, gross margin, EBITDA or estimated EBITDA, cash, debt, and leverage), annual revenue and gross-margin trends, debt maturities, Google search interest, and a dated credit rating when supported. Page 2 covers business drivers, risks, opportunities, industry context, dated public evidence, and a numbered source register.
+2. Generate a draft through the [integrated pipeline](docs/INTEGRATION.md), which collects SEC data and builds the metrics bundle. The calculator retains concept, unit, period, accession, filed date, and source URL for selected filing facts and shows an explicit N/A reason when a calculation is unsupported.
+3. Review the letter-sized memo pages. Page 1 shows supported measures, annual revenue bars and gross-margin values, debt maturities, Google search interest, and a dated credit rating when supported. Page 2 covers business drivers, risks, opportunities, industry context, dated public evidence, and a numbered source register. Engine memos add page 3 for detailed credit measures and checks.
 4. Add and review evidence in the workbench. Team 1 can supply dated earnings-transcript notes alongside news and company releases to support explanations of financial changes. Maturity schedules, dated ratings, and Google Trends CSV exports are manual, source-linked imports. The Trends import stores the query, geography, period, retrieval date, and parsed index series, not the original CSV. Public industry context can be added with a source and analyst review; licensed IBISWorld context is optional when your account permits it.
 5. Edit draft insights and review their cited sources. A memo cannot be marked reviewed until the source and insight checks pass. Without an OpenAI key, the app creates editable local observations; with a key, it drafts public-evidence insights through the Responses API with store disabled. Analyst review is still required.
 6. For a private company, load a Team 1 evidence JSON bundle in the sidebar. The private memo presents the business, founders, funding, investors, competitors, and only supported financial measures. The [handoff contract](docs/private-handoff.md) and fictional example show the expected shape.
-7. Use Print / Save as PDF. The app checks that both memo pages fit before opening the browser print dialog. Choose Save as PDF there; there is no automated PDF service.
+7. Use Print / Save as PDF. The app checks that all two or three memo pages fit before opening the browser print dialog. Choose Save as PDF there; there is no automated PDF service.
 
-Fixed charge coverage remains unavailable until Ashley approves the formula and inputs. Unsupported figures and sections are omitted from the printed memo; the calculator retains reasons for unavailable values. The app does not manufacture a value or claim that Google Trends or rating agencies are queried automatically. The six headline measures and two-page writing density are provisional pending Ashley's feedback.
+Fixed charge coverage in the engine memo is a provisional screening calculation pending Ashley's approval of the formula and inputs; the fixed previews keep it unavailable. Unsupported figures and sections are omitted from the printed memo; the calculator retains reasons for unavailable values. The app does not manufacture a value or claim that Google Trends or rating agencies are queried automatically. The headline measures and writing density are provisional pending Ashley's feedback.
 
 ## Verification
 

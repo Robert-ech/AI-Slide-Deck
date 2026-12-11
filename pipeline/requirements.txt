@@ -1,0 +1,12 @@
+# Python packages the pipeline's steps need (run.py and batch_test.py themselves use only the standard library).
+#   python3 -m pip install -r pipeline/requirements.txt
+requests            # pull_sec_data.py, context.py, reputation.py, source_check.py
+beautifulsoup4      # context.py, reputation.py (filing HTML)
+lxml                # BeautifulSoup parser used by context.py / source_check.py
+python-dotenv       # reputation.py and source_check.py load .env next to themselves (optional, harmless)
+openai              # reputation.py: Gemini summary via the OpenAI-compatible endpoint (LLM_API_KEY)
+pytest              # pipeline/tests
+
+# Optional: only for --cross-check (source_check.py's market-data block; it skips yfinance if missing)
+# yfinance
+# numpy

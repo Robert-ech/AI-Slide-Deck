@@ -23,17 +23,20 @@ python context.py GOOGL                  # writes context_GOOGL.json
 python context.py GOOGL --out ctx.json   # custom path
 ```
 
-It prints the company, the number of excerpts and the topics found. If the filings can't be fetched, it exits with an error and writes no file.
+It prints the company, the number of excerpts and the topics found, and warns about topics with no text. If the filings can't be fetched, it exits with an error and writes no file.
 
 ## Output
 
 ```
-{"company": {"name", "ticker", "cik"},
- "filing_text": [{"id", "topic", "supports", "form", "period_end", "section", "filing", "text"}]}
+{"company": {"name", "ticker", "cik", "industry"},
+ "filing_text": [{"id", "topic", "supports", "form", "period_end", "filed", "accession", "section", "filing", "text"}]}
 ```
 
-- `supports` lists the metric names the excerpt explains (for example `interest_expense`), so the LLM can pair an excerpt with a metric.
-- `filing` is the URL of the source document, for citations.
+- `industry` is the SEC's SIC description (can be broad: Alphabet is "Services-Computer Programming, Data Processing, Etc."). Use `business_overview` for what the company does.
+- `business_overview`, `competition` and `key_risks` come from the 10-K only (Items 1 and 1A). `key_risks` is usually the risk statements, not the paragraphs under them.
+- `supports` lists the metric names the excerpt explains (for example `interest_expense`), so the LLM can pair an excerpt with a metric. It is empty for `key_risks` and `recent_developments`.
+- `filing` is the URL of the source document, for citations. `filed` is its filing date and `accession` its SEC accession number.
+- `strategy_and_outlook` and `recent_developments` (acquisitions, divestitures, new debt, restructurings, subsequent events) come from MD&A and the subsequent-events note. `supports` is empty for `recent_developments`.
 - Join with the metrics file (`output_<TICKER>.json`) on ticker or CIK.
 
 ## Known limits
@@ -41,3 +44,4 @@ It prints the company, the number of excerpts and the topics found. If the filin
 - Companies that put MD&A in an exhibit (EX-13) have no MD&A excerpts.
 - Amended filings (10-K/A, 10-Q/A) are ignored.
 - Customers and seasonality, and interest and tax, can be noisy.
+- `strategy_and_outlook` often picks up capital spending, dividend or debt-issuance paragraphs, and is missing for companies whose MD&A has no strategy discussion (Apple, JPMorgan).

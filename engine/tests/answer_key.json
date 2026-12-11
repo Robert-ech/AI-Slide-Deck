@@ -1,0 +1,164 @@
+{
+ "AAPL": {
+  "fiscal_year": "FY2026 (ended 26 Sep 2026)",
+  "verified_by": null,
+  "items": [
+   {
+    "metric": "revenue",
+    "period": "FY2026",
+    "field": "value",
+    "expected": 478834000000,
+    "filing": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+    "where_in_filing": "Consolidated Statements of Operations \u2014 net sales / revenue"
+   },
+   {
+    "metric": "ebitda",
+    "period": "FY2026",
+    "field": "inputs.operating_income",
+    "expected": 158063000000,
+    "filing": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+    "where_in_filing": "Consolidated Statements of Operations \u2014 operating income"
+   },
+   {
+    "metric": "ebitda",
+    "period": "FY2026",
+    "field": "inputs.da",
+    "expected": 13423000000,
+    "filing": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+    "where_in_filing": "Consolidated Statements of Cash Flows \u2014 depreciation and amortization"
+   },
+   {
+    "metric": "total_funded_debt",
+    "period": "LTM",
+    "field": "value",
+    "expected": 80111000000,
+    "filing": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+    "where_in_filing": "Balance sheet + debt note \u2014 total long-term debt (incl. current portion) + commercial paper / short-term borrowings"
+   },
+   {
+    "metric": "cash",
+    "period": "LTM",
+    "field": "value",
+    "expected": 36305000000,
+    "filing": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+    "where_in_filing": "Consolidated Balance Sheets \u2014 cash and cash equivalents"
+   },
+   {
+    "metric": "maturities",
+    "period": "FY2027",
+    "field": "value",
+    "expected": 9991000000,
+    "filing": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+    "where_in_filing": "Debt note \u2014 principal due in the next fiscal year"
+   }
+  ]
+ },
+ "BBWI": {
+  "fiscal_year": "FY2025 (ended 31 Jan 2026)",
+  "verified_by": null,
+  "items": [
+   {
+    "metric": "revenue",
+    "period": "FY2025",
+    "field": "value",
+    "expected": 7291000000,
+    "filing": "https://www.sec.gov/Archives/edgar/data/701985/000070198526000008/bbwi-20260131.htm",
+    "where_in_filing": "Consolidated Statements of Operations \u2014 net sales / revenue"
+   },
+   {
+    "metric": "ebitda",
+    "period": "FY2025",
+    "field": "inputs.operating_income",
+    "expected": 1126000000,
+    "filing": "https://www.sec.gov/Archives/edgar/data/701985/000070198526000008/bbwi-20260131.htm",
+    "where_in_filing": "Consolidated Statements of Operations \u2014 operating income"
+   },
+   {
+    "metric": "ebitda",
+    "period": "FY2025",
+    "field": "inputs.da",
+    "expected": 254000000,
+    "filing": "https://www.sec.gov/Archives/edgar/data/701985/000070198526000008/bbwi-20260131.htm",
+    "where_in_filing": "Consolidated Statements of Cash Flows \u2014 depreciation and amortization"
+   },
+   {
+    "metric": "total_funded_debt",
+    "period": "FY2025",
+    "field": "value",
+    "expected": 3892000000,
+    "filing": "https://www.sec.gov/Archives/edgar/data/701985/000070198526000008/bbwi-20260131.htm",
+    "where_in_filing": "Balance sheet + debt note \u2014 total long-term debt (incl. current portion) + commercial paper / short-term borrowings"
+   },
+   {
+    "metric": "cash",
+    "period": "FY2025",
+    "field": "value",
+    "expected": 953000000,
+    "filing": "https://www.sec.gov/Archives/edgar/data/701985/000070198526000008/bbwi-20260131.htm",
+    "where_in_filing": "Consolidated Balance Sheets \u2014 cash and cash equivalents"
+   },
+   {
+    "metric": "maturities",
+    "period": "FY2026",
+    "field": "value",
+    "expected": 284000000,
+    "filing": "https://www.sec.gov/Archives/edgar/data/701985/000070198526000008/bbwi-20260131.htm",
+    "where_in_filing": "Debt note \u2014 principal due in the next fiscal year"
+   }
+  ]
+ },
+ "YETI": {
+  "fiscal_year": "FY2025 (ended 3 Jan 2026)",
+  "verified_by": null,
+  "items": [
+   {
+    "metric": "revenue",
+    "period": "FY2025",
+    "field": "value",
+    "expected": 1868494000,
+    "filing": "https://www.sec.gov/Archives/edgar/data/1670592/000167059226000013/yeti-20260103.htm",
+    "where_in_filing": "Consolidated Statements of Operations \u2014 net sales / revenue"
+   },
+   {
+    "metric": "ebitda",
+    "period": "FY2025",
+    "field": "inputs.operating_income",
+    "expected": 213557000,
+    "filing": "https://www.sec.gov/Archives/edgar/data/1670592/000167059226000013/yeti-20260103.htm",
+    "where_in_filing": "Consolidated Statements of Operations \u2014 operating income"
+   },
+   {
+    "metric": "ebitda",
+    "period": "FY2025",
+    "field": "inputs.da",
+    "expected": 54232000,
+    "filing": "https://www.sec.gov/Archives/edgar/data/1670592/000167059226000013/yeti-20260103.htm",
+    "where_in_filing": "Consolidated Statements of Cash Flows \u2014 depreciation and amortization"
+   },
+   {
+    "metric": "total_funded_debt",
+    "period": "FY2025",
+    "field": "value",
+    "expected": 73828000,
+    "filing": "https://www.sec.gov/Archives/edgar/data/1670592/000167059226000013/yeti-20260103.htm",
+    "where_in_filing": "Balance sheet + debt note \u2014 total long-term debt (incl. current portion) + commercial paper / short-term borrowings"
+   },
+   {
+    "metric": "cash",
+    "period": "FY2025",
+    "field": "value",
+    "expected": 188342000,
+    "filing": "https://www.sec.gov/Archives/edgar/data/1670592/000167059226000013/yeti-20260103.htm",
+    "where_in_filing": "Consolidated Balance Sheets \u2014 cash and cash equivalents"
+   },
+   {
+    "metric": "maturities",
+    "period": "FY2026",
+    "field": "value",
+    "expected": 4219000,
+    "filing": "https://www.sec.gov/Archives/edgar/data/1670592/000167059226000013/yeti-20260103.htm",
+    "where_in_filing": "Debt note \u2014 principal due in the next fiscal year"
+   }
+  ]
+ }
+}
