@@ -79,3 +79,11 @@ test("margin and EBITDA / FCF lines are computed from the engine table; untracea
   assert.ok(numbersTraceable("rests on 4.7% growth and 1.0x leverage", "4.7% revenue growth; 1.0x gross leverage"));
   assert.ok(!numbersTraceable("rests on 9.9% growth", "4.7% revenue growth"));
 });
+
+test("credit rating grades must appear in the cited ratings excerpt", async () => {
+  const { gradesTraceable } = await import("../src/lib/insights-gemini");
+  const table = "Rating agency Commercial paper Long-term debt Standard & Poor's A-1+ AA Moody's Investors Service P-1 Aa2 Fitch Ratings F1+ AA";
+  assert.ok(gradesTraceable("S&P AA · Moody's Aa2 · Fitch AA (long-term debt, as of October 31, 2026)", table));
+  assert.ok(!gradesTraceable("S&P AA+ · Moody's Aa1", table));
+  assert.ok(!gradesTraceable("No ratings stated", table));
+});

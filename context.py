@@ -367,6 +367,38 @@ def pick_risks(lines, keywords, n, emph):
     return [p for _, _, p in sorted(best, key=lambda x: x[1])]
 
 
+# Credit ratings: filers that state them do so in a small MD&A table (agency x commercial paper / long-term debt,
+# or debt class x agency). html_to_lines drops tables, so ratings are read from the raw HTML here.
+AGENCY_RE = re.compile(r"moody|standard\s*&\s*poor|s&p global ratings|\bs&p\b|fitch", re.I)
+GRADE_RE = re.compile(r"(?<![\w-])(?:AAA|AA[+\-]?|A[+\-]?|BBB[+\-]?|BB[+\-]?|B[+\-]?|CCC[+\-]?|Aaa|Aa[123]|A[123]|Baa[123]|Ba[123]|B[123]|"
+                      r"Caa[123]|P-[123]|A-[123]\+?|F[123]\+?)(?![\w])")
+NOT_RATINGS_RE = re.compile(r"\bindex\b|\$\s*100\b|cumulative|total return", re.I)   # stock performance graphs name S&P too
+RATINGS_MAX = 900
+
+
+def extract_ratings(html, form, period_end, url, filed=None, accession=None):
+    """A credit_ratings excerpt (lead-in sentence + ratings table text), or None when the filing states no ratings."""
+    import warnings
+    from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
+    warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
+    soup = BeautifulSoup(html, "lxml")
+    for t in soup.find_all("table"):
+        txt = _norm(re.sub(r"\s+", " ", t.get_text(" ")))
+        if not (AGENCY_RE.search(txt) and len(GRADE_RE.findall(txt)) >= 2) or NOT_RATINGS_RE.search(txt) or len(txt) > 600:
+            continue
+        lead = ""
+        for prev in t.find_all_previous(["p", "div"], limit=40):    # nearest paragraph above the table ("As of ..., our ratings were:")
+            ptxt = _norm(re.sub(r"\s+", " ", prev.get_text(" ")))
+            if 40 <= len(ptxt) <= 700 and re.search(r"rating", ptxt, re.I) and txt[:40] not in ptxt:
+                lead = ptxt[-400:]
+                break
+        text = f"{lead} {txt}".strip()[:RATINGS_MAX]
+        return {"id": f"credit_ratings_{form.lower()}", "topic": "credit_ratings", "supports": ["credit_rating"], "form": form,
+                "period_end": period_end, "filed": filed, "accession": accession, "section": "Credit ratings table",
+                "filing": url, "text": text}
+    return None
+
+
 def extract_excerpts(html, form, period_end, url, used=None, budget=TEXT_BUDGET, filed=None, accession=None):
     """Excerpt entries for one filing. `used` is the set of paragraphs already sent (no repeats)."""
     used = set() if used is None else used
@@ -408,6 +440,9 @@ def extract_excerpts(html, form, period_end, url, used=None, budget=TEXT_BUDGET,
         budget -= len(text)
         out.append({"id": f"{tid}_{form.lower()}", "topic": tid, "supports": supports, "form": form,
                     "period_end": period_end, "filed": filed, "accession": accession, "section": " / ".join(dict.fromkeys(labels)), "filing": url, "text": text})
+    ratings = extract_ratings(html, form, period_end, url, filed, accession)
+    if ratings:
+        out.append(ratings)
     return out
 
 
@@ -495,6 +530,6 @@ if __name__ == "__main__":
     write_json({"company": company, "filing_text": ft}, path)
     print(f"{company['name']} ({ticker}): {len(ft)} excerpts "
           f"({', '.join(sorted({e['topic'] for e in ft})) or 'none'}) -> {path}")
-    missing = [t[0] for t in TOPICS if t[0] not in {e["topic"] for e in ft}]
+    missing = [t[0] for t in TOPICS if t[0] not in {e["topic"] for e in ft}]   # credit_ratings is optional: many filers omit them
     if missing:
         print(f"WARNING: no text found for: {', '.join(missing)}", file=sys.stderr)

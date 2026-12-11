@@ -120,6 +120,7 @@ export default function MemoView({ memo }: { memo: Memo }) {
   const growth = memo.insights.filter((insight) => insight.kind === "growth");
   const industryInsights = memo.insights.filter((insight) => insight.kind === "industry");
   const lendingView = memo.insights.find((insight) => insight.kind === "lending");
+  const filedRating = memo.insights.find((insight) => insight.kind === "rating");
   const credit = memo.insights.filter((insight) => ["credit", "risk"].includes(insight.kind));
   const datedPublicEvidence = memo.sources.filter((source) => ["public-news", "company-release", "earnings-transcript"].includes(source.kind) && source.access === "public" && source.publishedAt).slice(0, 2);
   const industrySource = memo.industry && memo.sources.find((source) => source.id === memo.industry?.sourceId);
@@ -185,7 +186,7 @@ export default function MemoView({ memo }: { memo: Memo }) {
       {trends && usableTrendPoints.length >= 2 && <section className="dossier-panel trends-panel" aria-label="Google Trends search interest"><div><span>04 / EXTERNAL SIGNAL</span><h3>Google search interest</h3><p>Query “{trends.query}” · {trends.geography} · {trends.periodStart} to {trends.periodEnd} · retrieved {trends.retrievedAt}. Relative search interest, indexed 0–100. <Citation ids={[trends.sourceId]} sources={memo.sources} /></p></div>
         <div className="dossier-trends-chart"><svg viewBox="0 0 160 50" role="img" aria-label={`Google Trends search interest for ${trends.query}, ${trends.periodStart} to ${trends.periodEnd}`}><path d="M4 45H156M4 25H156M4 5H156" className="trend-grid" />{trendSegments.map((segment, index) => segment.length > 1 ? <polyline points={segment.join(" ")} className="trend-data" key={index} /> : <circle cx={segment[0]?.split(",")[0]} cy={segment[0]?.split(",")[1]} r="2" className="trend-point" key={index} />)}</svg><div><span>{trends.periodStart}</span><span>{trends.periodEnd}</span></div></div>
       </section>}
-      {ratings.length > 0 && <div className="dossier-rating-row"><span>CREDIT RATING</span>{ratings.slice(0, 2).map((rating, index) => <p key={`${rating.agency}-${rating.scope}-${index}`}><strong>{rating.agency} {rating.rating}</strong> · {rating.scope} · {rating.asOf} <Citation ids={[rating.sourceId]} sources={memo.sources} /></p>)}</div>}
+      {ratings.length === 0 && filedRating && <div className="dossier-rating-row"><span>CREDIT RATING</span><p><strong>{filedRating.text}</strong> <Citation ids={filedRating.evidenceIds} sources={memo.sources} /></p></div>}{ratings.length > 0 && <div className="dossier-rating-row"><span>CREDIT RATING</span>{ratings.slice(0, 2).map((rating, index) => <p key={`${rating.agency}-${rating.scope}-${index}`}><strong>{rating.agency} {rating.rating}</strong> · {rating.scope} · {rating.asOf} <Citation ids={[rating.sourceId]} sources={memo.sources} /></p>)}</div>}
     </PageFrame>
     <PageFrame memo={memo} page={2} title="Business perspective" total={pageCount}>
       <div className="dossier-section-title"><span>05 / ANALYST READOUT</span></div>

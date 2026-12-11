@@ -16,6 +16,7 @@ const InsightSchema = z.object({
   marginDrivers: Cited.nullish(),
   cashDrivers: Cited.nullish(),
   debtTerms: Cited.nullish(),
+  creditRating: Cited.nullish(),
   insights: z.array(z.object({
     kind: z.enum(["performance", "credit", "growth", "risk", "context", "industry"]),
     text: z.string(),
@@ -31,6 +32,7 @@ const SYSTEM = [
   "'marginDrivers': at most 25 words on why the margins in marginMoves changed, from the operating_costs and results_of_operations excerpts (e.g. 'mix shift to higher-margin advertising and membership income, offset by higher liability claims and a PhonePe share-based compensation charge'). Do NOT restate the margins or their changes (the memo prints those). Null if no excerpt explains them.",
   "'cashDrivers': at most 25 words on why operating cash flow, capital expenditures and shareholder distributions in cashMoves changed, from the cash_flows excerpts (e.g. 'higher operating income and lower cash taxes, partly offset by higher capex for supply-chain automation and larger buybacks'). Do NOT restate EBITDA, FCF or distribution amounts (the memo prints those). Null if no excerpt explains them.",
   "'debtTerms': only when a debt_note excerpt is supplied: at most 25 words, in your own words as short lower-case clauses separated by semicolons, covering what the note states about seniority (senior / subordinated, unsecured / secured), the borrower or guarantors, committed credit lines and how much is undrawn, and financial covenants (e.g. 'senior unsecured notes; $15.0B committed lines, all undrawn; no financial covenants restricting dividends'). Never quote the filing's sentences. Leave out any item the note does not state; never write 'not mentioned' or 'not disclosed'. No interest amounts or rates (the memo prints those). Cite the debt_note excerpt. Null otherwise.",
+  "'creditRating': only when a credit_ratings excerpt is supplied: from the most recent one (10-Q over 10-K), each agency's long-term rating (corporate / issuer, else senior unsecured; not commercial paper) and the outlook if stated, then the as-of date, as 'S&P AA · Moody's Aa2 · Fitch AA (long-term debt, as of October 31, 2026)'. Copy each grade exactly as the excerpt writes it. Cite that excerpt. Null otherwise.",
   "'insights': short items tagged with the memo section they belong to:",
   "'performance' (0-1 item): if a 10-Q results excerpt is supplied, one sentence on the latest quarter's revenue and why it moved.",
   "'credit' (exactly 1 item): 'Watch: <main risks>. Offsets: <what mitigates them>.' from the key_risks, liquidity_and_capital and market_risk excerpts and the leverage and cash metrics.",
@@ -42,7 +44,7 @@ const SYSTEM = [
   "Do not mention interest coverage (EBITDA / interest); the memo reports leverage instead.",
   "Never infer a causal driver or a dollar amount unless a source states it. Do not make an underwriting decision or a pass/fail judgment. Skip an item rather than guess.",
   "Every text must cite at least one source id from the supplied list, copied exactly as given.",
-  "Reply with JSON only: {\"lendingView\": C|null, \"revenueDrivers\": C|null, \"marginDrivers\": C|null, \"cashDrivers\": C|null, \"debtTerms\": C|null, \"insights\": [{\"kind\": \"performance\"|\"credit\"|\"growth\"|\"industry\", \"text\": string, \"evidenceIds\": [string]}]} where C is {\"text\": string, \"evidenceIds\": [string]}.",
+  "Reply with JSON only: {\"lendingView\": C|null, \"revenueDrivers\": C|null, \"marginDrivers\": C|null, \"cashDrivers\": C|null, \"debtTerms\": C|null, \"creditRating\": C|null, \"insights\": [{\"kind\": \"performance\"|\"credit\"|\"growth\"|\"industry\", \"text\": string, \"evidenceIds\": [string]}]} where C is {\"text\": string, \"evidenceIds\": [string]}.",
 ].join(" ");
 
 type ChatClient = { chat: { completions: { create: (body: Record<string, unknown>) => Promise<{ choices: { message: { content: string | null } }[] }> } } };
@@ -148,6 +150,15 @@ export function numbersTraceable(text: string, allowed: string): boolean {
   return nums.every((n) => pool.includes(n.replace(/,/g, "")));
 }
 
+const GRADE_RE = /(?<![\w-])(?:AAA|AA[+-]?|A[+-]?|BBB[+-]?|BB[+-]?|B[+-]?|CCC[+-]?|Aaa|Aa[123]|A[123]|Baa[123]|Ba[123]|B[123]|Caa[123])(?![\w+-])/g;
+
+/** Every rating grade in the text must appear as a grade in the cited excerpt; at least one grade required. */
+export function gradesTraceable(text: string, source: string): boolean {
+  const inText = text.match(GRADE_RE) ?? [];
+  const inSource = new Set(source.match(GRADE_RE) ?? []);
+  return inText.length > 0 && inText.every((g) => inSource.has(g));
+}
+
 export function geminiConfigured(): boolean {
   return !process.env.OPENAI_API_KEY && Boolean(process.env.LLM_API_KEY);
 }
@@ -205,6 +216,8 @@ export async function draftInsightsWithGemini(input: GeminiDraftInput, client?: 
   const marginWhy = usable(parsed.marginDrivers, margins?.text ?? "");
   const cashWhy = usable(parsed.cashDrivers, cash?.text ?? "");
   const terms = usable(parsed.debtTerms);
+  const rating = usable(parsed.creditRating);
+  const ratingItem = rating && gradesTraceable(rating.text, noteOf(rating.evidenceIds)) ? item("rating", rating.text, rating.evidenceIds) : null;
   const revenueIds = evidenceFor(input.metrics.find((m) => m.id === "revenue"), input.factSource);
   const interestIds = evidenceFor(input.metrics.find((m) => m.id === "engine.interest_expense"), input.factSource);
   const lendingItem = lending ? item("lending", lending.text, lending.evidenceIds) : null;
@@ -222,6 +235,7 @@ export async function draftInsightsWithGemini(input: GeminiDraftInput, client?: 
     .filter((i) => { const k = section(i.kind); used[k] = (used[k] ?? 0) + 1; return used[k] <= (cap[k] ?? 0); });
   const insights = [
     ...(lendingItem ? [lendingItem] : []),
+    ...(ratingItem ? [ratingItem] : []),
     ...(bridgeItem ? [bridgeItem] : []),
     ...(marginItem ? [marginItem] : []),
     ...modelItems.filter((i) => section(i.kind) === "performance"),
