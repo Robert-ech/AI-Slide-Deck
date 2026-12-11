@@ -531,6 +531,7 @@ export function bundleToMemoParts(input: EngineBundle): MemoParts {
     const summarized = !/^Not summarized/i.test(r.reputation_summary?.text ?? "") && Boolean(r.reputation_flag?.value);
     reputation = {
       level: r.reputation_flag?.value ?? null, summary: r.reputation_summary?.text ?? "", summarized,
+      sentiment: ["Positive", "Neutral", "Mixed", "Negative"].includes(r.reputation_summary?.sentiment ?? "") ? r.reputation_summary.sentiment : null,
       asOf: r.reputation_summary?.as_of ?? "", legalSourceId, headlines,
     };
     if (!summarized) warnings.push("Reputation flag not set: reputation.py ran without a Gemini summary (LLM_API_KEY not set or the model call failed). Headlines are shown unsummarized.");

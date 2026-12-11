@@ -68,8 +68,9 @@ export type ContextFile = {
 /** Dom's reputation.py output. */
 export type ReputationFile = {
   reputation_flag: { unit: string; period: string; value: "Low" | "Medium" | "High" | null; link: string; sources?: unknown[]; spread_pct?: unknown };
-  headlines: { date: string; tag: string; title: string; url: string }[];
-  reputation_summary: { text: string; legal_excerpt?: string | null; as_of: string };
+  headlines: { date: string; tag: string; title: string; url: string; relevance?: "High" | "Medium" | "Low" | null; sentiment?: string | null; outlet?: string }[];
+  reputation_summary: { text: string; sentiment?: "Positive" | "Neutral" | "Mixed" | "Negative" | null; legal_assessment?: string | null;
+    key_points?: { point: string; impact: string; sources: string[] }[]; legal_excerpt?: string | null; as_of: string };
 };
 
 export type ManifestStep = { ok: boolean; seconds?: number; error?: string | null; output?: string | null };
@@ -109,6 +110,8 @@ export type EngineMemoExtras = {
   checks: EngineCheck[];
   reputation: {
     level: "Low" | "Medium" | "High" | null;
+    /** Lender's-view sentiment from reputation.py (absent on older bundles). */
+    sentiment?: "Positive" | "Neutral" | "Mixed" | "Negative" | null;
     summary: string;
     summarized: boolean;
     asOf: string;

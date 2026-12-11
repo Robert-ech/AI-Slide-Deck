@@ -113,7 +113,7 @@ export default function EngineCreditDetail({ memo }: { memo: Memo }) {
       <section className="dossier-panel" aria-label="Reputation">
         <div className="dossier-panel-head"><div><span>09 / REPUTATION</span><h3>Legal &amp; news (90 days)</h3></div><span className="panel-period">{rep?.asOf}</span></div>
         {rep ? <>
-          <p className="engine-rep-level"><b className={`rep-${(rep.level ?? "none").toLowerCase()}`}>{rep.level ?? "Not rated"}</b>{rep.legalSourceId && <>10-K Item 3 <Cite ids={[rep.legalSourceId]} sources={memo.sources} /></>}</p>
+          <p className="engine-rep-level"><b className={`rep-${(rep.level ?? "none").toLowerCase()}`}>{rep.level ?? "Not rated"}</b>{rep.sentiment && <b className={`rep-sent-${rep.sentiment.toLowerCase()}`}>{rep.sentiment} sentiment</b>}{rep.legalSourceId && <>10-K Item 3 <Cite ids={[rep.legalSourceId]} sources={memo.sources} /></>}</p>
           <p className="engine-rep-summary">{rep.summarized ? rep.summary : "No model summary (Gemini key not set or call failed). Headlines below are unclassified."}</p>
           <ul className="engine-headlines">{rep.headlines.slice(0, 4).map((h) => <li key={h.sourceId}><span>{h.date}</span>{h.tag && h.tag !== "-" && <em>{h.tag}</em>}<a href={memo.sources.find((s) => s.id === h.sourceId)?.url} target="_blank" rel="noreferrer">{h.title}</a></li>)}</ul>
         </> : <p className="dossier-empty-data">N/A · reputation.py did not run for this memo.</p>}
