@@ -98,12 +98,16 @@
 @media(max-width:650px){.private-lede,.private-two-up,.private-insights,.private-questions{grid-template-columns:1fr}.private-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{.private-lede{grid-template-columns:1.3fr .7fr}.private-two-up,.private-insights{grid-template-columns:1fr 1fr}.private-questions{grid-template-columns:repeat(3,1fr)}.private-metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.private-section{margin-top:14px}.private-source-section li{grid-template-columns:20px minmax(0,1fr) 110px;padding:4px 0}}
 
-.dossier-annual-chart{margin:12px 0 9px}
-.dossier-bar-chart{display:grid;grid-template-columns:38px minmax(0,1fr);gap:7px;height:118px}
-.dossier-bar-axis{display:flex;flex-direction:column;justify-content:space-between;text-align:right;padding:1px 0;color:#71877c;font-size:7px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.dossier-bar-plot{display:grid;gap:8px;position:relative;border-bottom:1px solid #819d90;background:repeating-linear-gradient(to bottom,#dce7dd 0 1px,transparent 1px 50%);min-width:0}
-.dossier-bar-column{height:100%;display:flex;align-items:flex-end;justify-content:center;position:relative;min-width:0}
-.dossier-bar-column b{position:absolute;top:2px;font-size:8px;color:#315d5d;font-variant-numeric:tabular-nums;white-space:nowrap}
-.dossier-bar-column i{display:block;width:min(38px,68%);background:#2a6670;min-height:0}
-.dossier-bar-labels{display:grid;gap:8px;margin:5px 0 0 45px;text-align:center}
-.dossier-bar-labels div{min-width:0}.dossier-bar-labels strong{display:block;color:#425e57;font-size:8px}.dossier-bar-labels span{display:block;margin-top:2px;color:#9a7558;font-size:7px;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Business overview line (top of page 1) and revenue bars with gross-margin overlay */
+.dossier-overview{display:grid;grid-template-columns:95px 1fr;gap:14px;align-items:baseline;border-bottom:1px solid #cbd6d0;padding:0 0 11px;margin:0 0 14px}.dossier-overview>span{font-size:8px;font-weight:900;letter-spacing:.14em;color:#54817b}.dossier-overview p{margin:0;font:400 11.5px/1.45 "Iowan Old Style",Baskerville,Georgia,serif;color:#263f40}
+.dossier-revenue-combo{padding:12px 0 8px}.dossier-revenue-combo svg{display:block;width:100%;height:auto;overflow:visible}
+.combo-axis{stroke:#bccdc1;stroke-width:1;fill:none}.combo-bar{fill:#2a6670}.combo-bar-value{font-size:8px;font-weight:700;fill:#fffefa;font-variant-numeric:tabular-nums}.combo-year{font-size:7.5px;font-weight:700;fill:#788c82}
+.combo-line{stroke:#e2b483;stroke-width:1.6;fill:none;stroke-linejoin:round}.combo-point{fill:#fffefa;stroke:#c9915f;stroke-width:1.4}.combo-line-tag{fill:#fffefa}.combo-line-value{font-size:7.5px;font-weight:700;fill:#8a5f3c;font-variant-numeric:tabular-nums}.legend-line{width:10px;border-top:2px solid #c9915f}
+@media(max-width:650px){.dossier-overview{grid-template-columns:1fr;gap:4px}}
+.dossier-metric-grid.is-wide{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:650px){.dossier-metric-grid.is-wide{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dossier-quarterly{margin:4px 0 10px}.dossier-quarterly figcaption{display:flex;gap:6px;align-items:baseline;font-size:7.5px;font-weight:800;letter-spacing:.12em;color:#6f867d}.dossier-quarterly svg{display:block;width:100%;height:auto;overflow:visible}.quarter-bar{fill:#9db8b3}.quarter-bar.latest{fill:#2a6670}.quarter-value{font-size:6.5px;font-weight:700;fill:#2f4f4a;font-variant-numeric:tabular-nums}
+/* compact source register: footnote-style, two columns, one short line per source */
+.dossier-source-section.is-compact{margin-top:14px}.dossier-source-section.is-compact ol{columns:2;column-gap:16px}
+.dossier-source-section.is-compact li,.dossier-print-measure .dossier-source-section.is-compact li{display:block;break-inside:avoid;border:0;padding:1px 0;font-size:7px;line-height:1.35;color:#4f645d}
+.dossier-source-section.is-compact li>span{margin-right:4px}.dossier-source-section.is-compact li a{color:inherit;text-decoration:none}
+.dossier-source-section.is-compact li small{display:inline;margin-left:4px;font-size:6.5px;color:#8a9a92}

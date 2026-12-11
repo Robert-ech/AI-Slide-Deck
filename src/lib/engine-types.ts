@@ -23,9 +23,17 @@ export type EngineDebtInstrument = {
 };
 export type EngineDebtSegment = {
   name: string; seniority: string | null; secured: boolean | null; value: number | null; instruments: EngineDebtInstrument[];
+  /** "untagged": a balance-sheet line no instrument tag covers; "adjustment": discounts etc. (negative = less). */
+  kind?: "untagged" | "adjustment";
 };
+export type LeverageMultiple = { value: number; estimated: boolean };
+export type EngineDebtReview = { flagged: { line: string; issue?: string; reason?: string }[]; applied: boolean; agrees?: boolean; note: string };
 export type EngineDebtYear = {
   label: string; period_end: string; total: number | null; status: string; reason: string | null; segments: EngineDebtSegment[];
+  /** How the split was made to add up (each change kept only if it does). */
+  adjusted?: string[];
+  /** Second opinion from the pipeline's LLM debt review, if it flagged lines for this year. */
+  review?: EngineDebtReview;
 };
 
 /** Engine output (metrics.json), engine spec section 6. Only the parts the app reads are typed strictly. */
@@ -37,6 +45,8 @@ export type EngineMetricsFile = {
   metrics: Record<string, Record<string, EngineMetricValue>>;
   series: {
     annual_revenue?: { label: string; period_end: string; value: number | null; yoy: number | null; status: string }[];
+    /** Last 8 quarters of revenue (10-Qs; Q4 = annual - Q1-Q3), for the quarterly revenue chart. */
+    quarterly_revenue?: { label: string; period_end: string | null; value: number | null; status: string }[];
     margin_trend?: { label: string; period_end: string; gross: number | null; operating: number | null; net: number | null; ebitda: number | null; status: string }[];
     leverage_by_year?: { label: string; period_end: string; gross_leverage: number | null; net_leverage: number | null; total_funded_debt: number | null; ebitda: number | null; status: string }[];
     maturities?: { label: string; value: number | null; status: string }[];
@@ -51,7 +61,7 @@ export type EngineMetricsFile = {
 
 /** Saksham's context.py output. */
 export type ContextFile = {
-  company: { name: string; ticker: string; cik: string };
+  company: { name: string; ticker: string; cik: string; industry?: string | null; description?: string | null };
   filing_text: { id: string; topic: string; supports: string[]; form: string; period_end: string; section: string; filing: string; text: string }[];
 };
 
@@ -92,10 +102,10 @@ export type EngineMemoExtras = {
   columns: string[];
   labels: Record<string, string>;
   table: CreditRow[];
-  /** Single-value items: market, latest-quarter box, maturity concentration, FCCR reference. */
+  /** Single-value items: market, latest-quarter box, implied interest rate. */
   snapshot: (CreditCell & { key: string; label: string })[];
   latestQuarter: { label: string; periodEnd: string; form: string; sourceId: string } | null;
-  debtComposition: (EngineDebtYear & { sourceIds: string[] })[];
+  debtComposition: (EngineDebtYear & { sourceIds: string[]; leverage?: { gross: LeverageMultiple | null; net: LeverageMultiple | null; sourceIds: string[] } })[];
   checks: EngineCheck[];
   reputation: {
     level: "Low" | "Medium" | "High" | null;

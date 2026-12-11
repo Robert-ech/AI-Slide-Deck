@@ -1,4 +1,5 @@
-"""Memo figures come from 10-Ks; the only 10-Q cited is the latest one (revenue box). Failed checks are flagged."""
+"""Memo figures come from 10-Ks; 10-Qs are cited only for revenue (latest-quarter box and the quarterly revenue chart).
+Failed checks are flagged."""
 import copy
 from memo_metrics.engine import compute_metrics
 from memo_metrics.report.render import render_report
@@ -10,7 +11,7 @@ def test_10q_cited_only_by_latest_box_or_flagged_estimates():
         out = compute_metrics(load(t))
         q = {s["id"] for s in out["sources"] if (s.get("form") or "").startswith("10-Q")}
         for name, per in out["metrics"].items():
-            if name in ("latest_quarter_revenue", "ytd_revenue"):
+            if name in ("latest_quarter_revenue", "ytd_revenue", "quarterly_revenue"):
                 continue
             for k, r in per.items():
                 if set(r["sources"]) & q:
@@ -20,7 +21,10 @@ def test_10q_cited_only_by_latest_box_or_flagged_estimates():
 def test_quarter_check_still_runs_in_background():
     out = compute_metrics(load("BBWI"))
     assert any(c["name"] == "quarters_sum_to_year" for c in out["checks"])
-    assert "quarterly_revenue" not in out["series"] and "peak_quarter_share" not in out["metrics"]
+    assert "peak_quarter_share" not in out["metrics"]
+    # quarterly revenue is charted (revenue only, no quarterly growth or other quarterly metrics)
+    qs = out["series"]["quarterly_revenue"]
+    assert 0 < len(qs) <= 8 and all(set(p) == {"label", "period_end", "value", "status"} for p in qs)
 
 
 def test_failed_check_flagged_at_top():

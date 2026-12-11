@@ -100,7 +100,7 @@ export function normalizeBundle(b: EngineBundle): EngineBundle {
   }
   const series = isObj(m.series) ? m.series : {};
   const normSeries: EngineMetricsFile["series"] = {};
-  for (const key of ["annual_revenue", "margin_trend", "leverage_by_year", "maturities", "working_capital_days", "debt_composition"] as const) {
+  for (const key of ["annual_revenue", "quarterly_revenue", "margin_trend", "leverage_by_year", "maturities", "working_capital_days", "debt_composition"] as const) {
     (normSeries as Record<string, unknown>)[key] = arr<Record<string, unknown>>(series[key]).filter(isObj);
   }
   normSeries.debt_composition = (normSeries.debt_composition ?? []).map((y) => ({
@@ -163,7 +163,7 @@ export function runPipeline(ticker: string, root = process.cwd()): Promise<strin
 }
 
 /** Must match PIPELINE_VERSION in pipeline/run.py. */
-export const PIPELINE_VERSION = 2;
+export const PIPELINE_VERSION = 4;
 
 /** A bundle is rebuilt when an older pipeline made it, or when it is older than ENGINE_BUNDLE_MAX_AGE_HOURS (default 24). */
 export function bundleIsStale(bundle: EngineBundle, now = Date.now()): boolean {
@@ -234,15 +234,16 @@ const LABELS: Record<string, string> = {
 const TABLE: [string, string][] = [
   ["revenue", "Growth"], ["revenue_yoy", "Growth"], ["ebitda", "Profitability"], ["ebitda_margin", "Profitability"],
   ["gross_margin", "Profitability"], ["operating_margin", "Profitability"], ["net_margin", "Profitability"],
-  ["total_funded_debt", "Leverage & coverage"], ["net_debt", "Leverage & coverage"], ["gross_leverage", "Leverage & coverage"],
-  ["net_leverage", "Leverage & coverage"], ["interest_coverage", "Leverage & coverage"], ["fccr", "Leverage & coverage"],
+  // gross / net leverage sit under the debt bars (no duplicate rows); interest coverage removed (Ashley, Meeting 6)
+  ["total_funded_debt", "Leverage & coverage"], ["net_debt", "Leverage & coverage"], ["fccr", "Leverage & coverage"],
   ["cash", "Liquidity & cash flow"], ["current_ratio", "Liquidity & cash flow"], ["quick_ratio", "Liquidity & cash flow"],
   ["fcf", "Liquidity & cash flow"], ["distributions", "Liquidity & cash flow"],
   ["dso", "Working capital"], ["dio", "Working capital"], ["dpo", "Working capital"], ["ccc", "Working capital"],
 ];
 
 /** Single values next to the table (the latest-quarter 10-Q revenue box is added first when present). */
-const SNAPSHOT = ["market_cap", "enterprise_value", "ev_to_ebitda", "implied_interest_rate", "fccr_reference"];
+// No FCCR reference level: the memo reports FCCR as data; covenant minimums are set per loan agreement.
+const SNAPSHOT = ["market_cap", "enterprise_value", "ev_to_ebitda", "implied_interest_rate"];
 
 /** Saksham's context.py `supports` names -> engine metric names (null: no engine metric yet). */
 export const SUPPORTS_TO_ENGINE: Record<string, string | null> = {
@@ -307,7 +308,7 @@ function fySortKey(label: string): string {
 // ---------------------------------------------------------------- conversion
 
 export type MemoParts = {
-  company: { name: string; ticker: string; cik: string; description?: string; kind: "public" };
+  company: { name: string; ticker: string; cik: string; description?: string; descriptionSourceId?: string; kind: "public" };
   periodLabel: string;
   facts: FinancialFact[];
   metrics: Metric[];
@@ -384,6 +385,7 @@ export function bundleToMemoParts(input: EngineBundle): MemoParts {
     const period = byPeriod[headline] ? headline : Object.keys(byPeriod).sort().at(-1);
     if (!period) continue;
     if (name === "maturities") continue;   // a schedule, not a single value (see debtMaturities)
+    if (name === "fccr_reference") continue;   // a configured benchmark, not company data: not shown, not given to the writer
     const v = byPeriod[period];
     const app = APP_IDS[name];
     const status = appStatus(v);
@@ -427,19 +429,44 @@ export function bundleToMemoParts(input: EngineBundle): MemoParts {
     };
   });
 
+  // ---- quarterly revenue (chart beside the performance narrative on page 2)
+  const quarterlyTrends: TrendPoint[] = (m.series.quarterly_revenue ?? []).filter((q) => q.period_end).map((q) => ({
+    period: q.label, end: q.period_end as string,
+    revenue: q.status === "unavailable" ? null : q.value, ebitda: null, revenueYoY: null, ebitdaYoY: null,
+    revenueFactIds: idsFor("quarterly_revenue", q.label), ebitdaFactIds: [],
+  }));
+
   // ---- maturities into Vidit's maturity panel (scheduled principal, seniority per year not reported)
   let debtMaturities: DebtMaturitySchedule | undefined;
   const mat = (m.series.maturities ?? []).filter((b) => b.value !== null && b.status !== "unavailable");
   if (mat.length) {
     const matSources = mapSources(Object.values(m.metrics.maturities ?? {}).flatMap((v) => v.sources));
     const failed = m.checks.find((c) => c.name === "maturities_match_debt" && !c.passed);
+    // Seniority per year is not reported, so every bucket is unclassified unless the 10-K says all of it ranks the same,
+    // and nothing in its debt note is subordinated. Either the note says its debt is senior unsecured (Microsoft: "Debt in
+    // the table above is comprised of senior unsecured obligations"), or it says its notes are (Alphabet) and that year's
+    // long-term debt split holds notes only. Otherwise the bars stay unclassified.
+    const asOf = periodEnd.get(headline) ?? headline;
+    const debtNote = bundle.context?.filing_text?.find((e) => e.topic === "debt_note" && e.form === "10-K" && e.period_end === asOf);
+    const split = (m.series.debt_composition ?? []).find((y) => y.label === headline);
+    const longTermBlocks = split?.segments.filter((seg) => !seg.kind) ?? [];
+    const notesOnly = split?.status === "ok" && longTermBlocks.length > 0
+      && longTermBlocks.every((seg) => seg.instruments.length > 0 && seg.instruments.every((i) => /notes?member$/i.test(i.member ?? "")));
+    const seniorStatement = debtNote && !/subordinat|junior/i.test(debtNote.text)
+      ? /(?:^|[.;]\s+)(?:the |all (?:of )?(?:our |the )?|our )?(?:outstanding )?(notes|debt)(?: in the tables? above| outstanding)? (?:are|is) (?:comprised of |composed of |all )?(?:our )?(?:general )?senior,? unsecured obligations/i.exec(debtNote.text)
+      : null;
+    const seniorOf = seniorStatement?.[1].toLowerCase();
+    const allSenior = seniorOf === "debt" || (seniorOf === "notes" && notesOnly);
     if (matSources.length) debtMaturities = {
-      asOf: periodEnd.get(headline) ?? headline, currency: "USD", scale: "millions",
+      asOf, currency: "USD", scale: "millions",
       basis: "Scheduled principal repayments reported in the 10-K (XBRL)", sourceId: matSources[0], reviewed: true,
       buckets: mat.map((b) => ({
         label: b.label, fiscalYear: /^FY(\d{4})$/.test(b.label) ? Number(b.label.slice(2)) : null,
-        senior: null, junior: null, unclassified: (b.value as number) / 1e6,
+        senior: allSenior ? (b.value as number) / 1e6 : null, junior: null,
+        unclassified: allSenior ? null : (b.value as number) / 1e6,
       })),
+      ...(allSenior ? { seniorityNote: `Shown as senior: the 10-K states ${seniorOf === "debt" ? "its long-term debt is" : "all notes are"} senior unsecured obligations ranking equally.`,
+        senioritySourceId: `ctx:${ticker}:${debtNote!.id}` } : {}),
       ...(failed ? { note: `Does not reconcile to long-term debt (${humanizeDetail(failed.detail)}).` } : {}),
     };
   }
@@ -538,17 +565,31 @@ export function bundleToMemoParts(input: EngineBundle): MemoParts {
       sources.push(src);
     }
   }
+  // Leverage multiples go under each year's debt bar (Ashley, Meeting 6: both leverages per fiscal year, under the bars)
+  const multiple = (name: string, label: string) => {
+    const v = m.metrics[name]?.[label];
+    return v && typeof v.value === "number" && v.status !== "unavailable" && v.status !== "not_meaningful"
+      ? { value: v.value, estimated: v.status === "estimated" } : null;
+  };
   const debtComposition = (m.series.debt_composition ?? []).filter((y) => columns.includes(y.label)).map((y) => ({
     ...y, sourceIds: mapSources(Object.values(m.metrics.total_funded_debt ?? {}).length ? (m.metrics.total_funded_debt[y.label]?.sources ?? []) : []),
+    leverage: { gross: multiple("gross_leverage", y.label), net: multiple("net_leverage", y.label),
+                sourceIds: mapSources([...(m.metrics.gross_leverage?.[y.label]?.sources ?? []), ...(m.metrics.net_leverage?.[y.label]?.sources ?? [])]) },
   }));
 
+  const overviewSourceId = [`ctx:${ticker}:business_overview_10-k`, `ctx:${ticker}:business_overview_10-q`].find((id) => sourceById.has(id));
   const failedSteps = Object.entries(bundle.manifest?.steps ?? {}).filter(([, s]) => !s.ok).map(([name]) => name);
   if (input.staleNote) warnings.unshift(input.staleNote);
 
   return {
-    company: { name: m.company.name, ticker, cik: m.company.cik, description: m.company.sic_description, kind: "public" },
+    company: {
+      name: m.company.name, ticker, cik: m.company.cik, kind: "public",
+      // What the company does: opening sentences of the 10-K business overview (context.py), else the SIC label.
+      description: bundle.context?.company?.description || m.company.sic_description,
+      ...(bundle.context?.company?.description && overviewSourceId ? { descriptionSourceId: overviewSourceId } : {}),
+    },
     periodLabel: labels[headline] ?? headline,
-    facts, metrics, annualTrends, quarterlyTrends: [], sources, debtMaturities, warnings,
+    facts, metrics, annualTrends, quarterlyTrends, sources, debtMaturities, warnings,
     engine: {
       headline, columns, labels, table, snapshot, latestQuarter, debtComposition, checks: m.checks, reputation,
       excerptCount, crossCheck: bundle.crossCheck,

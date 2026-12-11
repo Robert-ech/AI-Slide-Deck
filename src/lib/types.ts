@@ -76,6 +76,9 @@ export type DebtMaturitySchedule = {
   reviewed: boolean;
   buckets: DebtMaturityBucket[];
   note?: string;
+  /** Why the buckets are coloured senior, with the filing excerpt that says so. */
+  seniorityNote?: string;
+  senioritySourceId?: string;
 };
 
 export type CreditRating = {
@@ -146,7 +149,7 @@ export type PrivateProfile = {
 
 export type Memo = {
   id: string;
-  company: { name: string; ticker: string; cik: string; description?: string; kind?: "public" | "private" };
+  company: { name: string; ticker: string; cik: string; description?: string; descriptionSourceId?: string; kind?: "public" | "private" };
   generatedAt: string;
   periodLabel: string;
   facts: FinancialFact[];

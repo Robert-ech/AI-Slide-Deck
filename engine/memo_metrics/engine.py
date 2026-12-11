@@ -72,8 +72,12 @@ def compute_metrics(raw: dict, config: Config = Config()) -> dict:
 
 
 def main(argv: list[str]) -> None:
+    """python -m memo_metrics.engine raw.json metrics.json [--debt-review debt_review.json]"""
     src, dst = Path(argv[0]), Path(argv[1])
-    out = compute_metrics(json.loads(src.read_text()))
+    raw = json.loads(src.read_text())
+    if "--debt-review" in argv:
+        raw["debt_review"] = json.loads(Path(argv[argv.index("--debt-review") + 1]).read_text())
+    out = compute_metrics(raw)
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(json.dumps(out, indent=1))
     bad = [c for c in out["checks"] if not c["passed"]]

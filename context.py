@@ -10,7 +10,8 @@ Keys go in the same .env file (SEC_USER_AGENT is required by EDGAR, e.g. "Your N
 Install: pip install -r requirements.txt   (needs beautifulsoup4 and lxml)
 
 Output shape:
-  {"company": {"name", "ticker", "cik", "industry"},      industry = SEC SIC description
+  {"company": {"name", "ticker", "cik", "industry", "description"},
+              industry = SEC SIC description; description = opening sentences of the 10-K business overview
    "filing_text": [{"id", "topic", "supports": [metric names], "form", "period_end", "filed", "accession",
                     "section", "filing", "text"}]}
 """
@@ -206,9 +207,15 @@ def find_sections(lines):
     return secs, allnotes
 
 
+NOTE_MIN_PROSE = 300   # characters of sentence-length lines for a debt note to count
+
+
 def pick_debt_notes(notes, k=2):
     """Up to k debt notes with real content, in filing order, merged (corporate debt and vehicle-program debt, for example)."""
-    c = [(label, body) for label, title, body in notes if DEBT_RE.search(title) and len(body) >= 8]
+    # real content = enough sentence-length prose; an entry in an index of notes has almost none.
+    # (Counted in characters, not lines: Microsoft's debt note is 7 lines once its tables are dropped.)
+    c = [(label, body) for label, title, body in notes
+         if DEBT_RE.search(title) and sum(len(l) for l in body if len(l) >= 80) >= NOTE_MIN_PROSE]
     top = sorted(sorted(c, key=lambda x: -len(x[1]))[:k], key=lambda x: [l for l, _ in c].index(x[0]))
     if not top:
         return None
@@ -434,6 +441,33 @@ def collect_filing_text(company):
     return sorted(out, key=lambda e: (e["topic"], e["form"]))
 
 
+DESC_MAX = 500   # characters for company["description"]
+SENT_END = re.compile(r"(?<=[.!?])(?<!\bInc\.)(?<!\bCorp\.)(?<!\bCo\.)(?<!\bLtd\.)(?<!\bNo\.)(?<!\bU\.S\.)(?<!\bvs\.)[\"”]?\s+(?=[A-Z\"“(])")
+DESC_CUE = re.compile(r"\b(is|are) (a|an|the|one of|among)\b", re.I)
+DESC_SKIP = re.compile(r"fiscal year|\b52- or 53-week|incorporated (in|under)|principal (executive )?offices", re.I)
+
+
+def short_description(ft):
+    """The opening sentences of the 10-K business overview, verbatim and at most DESC_MAX characters
+    (always at least one sentence), for the line under the company name. None if there is no overview."""
+    ex = next((e for e in ft if e["topic"] == "business_overview" and e["form"] == "10-K"), None) \
+        or next((e for e in ft if e["topic"] == "business_overview"), None)
+    if not ex:
+        return None
+    paras = [p.strip() for p in ex["text"].split("\n\n") if p.strip()]
+    # first paragraph whose opening sentence describes the company (skips e.g. Alphabet's founders' quote)
+    first = next((p for p in paras[:5] if DESC_CUE.search(SENT_END.split(p)[0]) or OV_CUES.search(SENT_END.split(p)[0])),
+                 paras[0] if paras else "")
+    out = ""
+    for s in SENT_END.split(first):
+        if out and DESC_SKIP.search(s):   # e.g. Apple's "fiscal year is the 52- or 53-week period..."
+            continue
+        if out and len(out) + 1 + len(s) > DESC_MAX:
+            break
+        out = f"{out} {s}".strip()
+    return out or None
+
+
 def write_json(doc, path):
     one = lambda o: json.dumps(o, separators=(", ", ": "))
     ft = doc["filing_text"]
@@ -455,6 +489,7 @@ if __name__ == "__main__":
     try:
         company = lookup_company(ticker, {"User-Agent": os.environ["SEC_USER_AGENT"]})
         ft = collect_filing_text(company)
+        company["description"] = short_description(ft)
     except Exception as e:
         sys.exit(f"filing text NOT written: {type(e).__name__}: {str(e)[:200]}")
     write_json({"company": company, "filing_text": ft}, path)

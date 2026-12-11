@@ -11,6 +11,7 @@ Steps per ticker (each one a subprocess, output captured, time-limited):
     engine      python -m memo_metrics.engine      -> metrics.json      (required)
     report      python -m memo_metrics.report      -> report.html
     context     context.py --out                   -> context.json
+    debt_review debt_review.py (cheap LLM)         -> debt_review.json  (re-runs engine + report if it names lines)
     reputation  reputation.py (cwd = scratch dir)  -> reputation.json
     source_check / cross_check (--cross-check)     -> source_check.json, cross_check.json
 The bundle is built in a temporary folder and swapped into place only when pull and engine succeed,
@@ -46,6 +47,7 @@ SCRIPTS = {
     "pull": ENGINE_DIR / "pull_sec_data.py",
     "context": REPO / "context.py",
     "reputation": REPO / "reputation.py",
+    "debt_review": REPO / "debt_review.py",
     "source_check": REPO / "source_check.py",
 }
 REQUIRED = ("pull", "engine")
@@ -299,8 +301,8 @@ def cross_check(metrics: dict, source_check, tolerance: float = CROSS_CHECK_TOLE
 # --------------------------------------------------------------------------- logo (FMP profile image)
 
 # Bump when the pipeline adds or changes a step; the app rebuilds bundles made by an older version.
-# 1: first integration  2: logo step + reputation retry
-PIPELINE_VERSION = 2
+# 1: first integration  2: logo step + reputation retry  3: debt split rules + debt_review step  4: quarterly revenue series
+PIPELINE_VERSION = 4
 
 REPUTATION_ATTEMPTS = 3
 REPUTATION_RETRY_WAIT = 3.0   # seconds
@@ -349,6 +351,7 @@ def _resolve_raw(raw: str | None, ticker: str) -> Path | None:
 
 def build_bundle(ticker: str, *, bundles_dir: Path, env: dict[str, str], python: str = sys.executable,
                  raw: str | None = None, skip_context: bool = False, skip_reputation: bool = False, skip_logo: bool = False,
+                 skip_debt_review: bool = False,
                  cross: bool = False, timeout: float = DEFAULT_TIMEOUT, log=print) -> dict:
     """Run every step for one ticker and swap the bundle into place. Returns the manifest."""
     bundles_dir.mkdir(parents=True, exist_ok=True)
@@ -433,6 +436,31 @@ def build_bundle(ticker: str, *, bundles_dir: Path, env: dict[str, str], python:
             res = run_cmd([python, str(SCRIPTS["context"]), ticker, "--out", str(work / "context.json")],
                           REPO, env, timeout)
             step("context", _expect_json(res, work / "context.json", "context.json"))
+
+        # 4b. debt review: a cheap LLM names debt lines that count the same debt twice. It never gives a number;
+        # the engine drops the named lines only if its split then adds up to total funded debt.
+        if not skip_debt_review:
+            review = work / "debt_review.json"
+            args = [str(work / "raw.json"), str(work / "metrics.json")] + \
+                   ([str(work / "context.json")] if (work / "context.json").is_file() else [])
+            res = _expect_json(run_cmd([python, str(SCRIPTS["debt_review"]), *args, "--out", str(review)],
+                                       REPO, env, timeout), review, "debt_review.json")
+            if res["ok"] and any(y.get("exclude") for y in (read_json(review).get("years") or {}).values()):
+                redo = work / "metrics.reviewed.json"
+                eng = run_cmd([python, "-m", "memo_metrics.engine", str(work / "raw.json"), str(redo),
+                               "--debt-review", str(review)], ENGINE_DIR, env, timeout)
+                eng = _expect_json(eng, redo, "metrics.reviewed.json")
+                problem = validate_metrics(read_json(redo), ticker) if eng["ok"] else eng["error"]
+                if problem:
+                    redo.unlink(missing_ok=True)
+                    _fail(res, f"engine re-run with the review failed, first result kept: {problem}")
+                else:
+                    os.replace(redo, work / "metrics.json")
+                    rep_res = run_cmd([python, "-m", "memo_metrics.report", str(work / "metrics.json"),
+                                       "-o", str(work / "report.html")], ENGINE_DIR, env, timeout)
+                    res["output"] = (res.get("output") or "") + " | engine re-run" + \
+                        ("" if rep_res["ok"] else f" | report re-run failed: {rep_res['error']}")
+            step("debt_review", res)
 
         # 5. reputation: writes ./data/<T>_reputation.json relative to its cwd, so give it a scratch dir
         if not skip_reputation:
@@ -524,6 +552,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--skip-context", action="store_true", help="do not run context.py")
     ap.add_argument("--skip-reputation", action="store_true", help="do not run reputation.py")
     ap.add_argument("--skip-logo", action="store_true", help="do not download the company logo")
+    ap.add_argument("--skip-debt-review", action="store_true", help="do not run the LLM check of the debt split")
     ap.add_argument("--cross-check", action="store_true", help="also run source_check.py and write cross_check.json")
     ap.add_argument("--bundles-dir", metavar="DIR", default=str(DEFAULT_BUNDLES))
     ap.add_argument("--python", metavar="EXE", default=sys.executable, help="interpreter for the steps")
@@ -575,6 +604,7 @@ def main(argv: list[str] | None = None) -> int:
     for t in a.tickers:
         m = build_bundle(t, bundles_dir=bundles, env=env, python=a.python, raw=a.raw,
                          skip_context=a.skip_context, skip_reputation=a.skip_reputation, skip_logo=a.skip_logo,
+                         skip_debt_review=a.skip_debt_review,
                          cross=a.cross_check, timeout=a.timeout, log=log)
         all_ok &= m["ok"]
         print(summary_line(m), flush=True)

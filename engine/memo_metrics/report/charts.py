@@ -83,6 +83,8 @@ def stacked_bar_chart(bars: list[dict], *, unit: str = "usd") -> str:
             continue
         y = base
         for s in b["segments"]:
+            if s["value"] <= 0:   # a "Less: discounts..." adjustment is listed, not drawn
+                continue
             h = s["value"] / top_v * plot_h
             y -= h
             out.append(f'<rect class="seg {colour[s["name"]]}" x="{cx - bw / 2:.1f}" y="{y:.1f}" width="{bw:.1f}" '

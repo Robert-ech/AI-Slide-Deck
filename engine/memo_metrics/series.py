@@ -31,6 +31,8 @@ def build(ctx: Context, metrics: dict) -> dict:
     mats = [{"label": k, "value": m.value, "status": str(m.status)} for k, m in metrics.get("maturities", {}).items()]
     wc = [_point(metrics, p.key, p.end, {"dio": "dio", "dso": "dso", "dpo": "dpo", "ccc": "ccc"})
           for p in ctx.trend + (ctx.cal.quarters[-8:] if ctx.cfg.quarterly_working_capital else [])]
-    return {"annual_revenue": annual, "margin_trend": margin, "leverage_by_year": lev,
+    quarterly = [{"label": k, "period_end": next((q.end for q in ctx.cal.quarters if q.key == k), None),
+                  "value": m.value, "status": str(m.status)} for k, m in metrics.get("quarterly_revenue", {}).items()]
+    return {"annual_revenue": annual, "quarterly_revenue": quarterly, "margin_trend": margin, "leverage_by_year": lev,
             "maturities": mats, "working_capital_days": wc,
             "debt_composition": debt_bars(ctx)}

@@ -6,7 +6,7 @@ This list combines the team feedback screenshot with the existing [Ashley review
 
 - **History tab:** Already absent from the standalone presentation demo. The workbench's local memo archive remains available for analyst use.
 - **“Input your own info” tab:** Already absent from the standalone presentation demo. The workbench's private-company evidence import remains available for analyst use.
-- **Graph:** Updated the annual revenue display in both memo views to a vertical bar chart with a zero baseline, scale labels, annual values, and fiscal-year labels. Gross margin percentages sit below the corresponding years, with their own unit. The debt maturity chart remains a separate bar chart because it has a different measure and basis.
+- **Graph:** Both memo views now show annual revenue as vertical bars from a zero baseline, with values and fiscal-year labels. The workbench overlays a separately scaled gross-margin line; the standalone demo labels margin beneath each year. The integrated memo also has an eight-quarter revenue bar chart. Debt maturities remain a separate chart because they have a different measure and basis.
 
 ## Decisions and evidence needed before a final memo
 

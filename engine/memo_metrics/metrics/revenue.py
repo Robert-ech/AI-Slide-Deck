@@ -11,6 +11,9 @@ def latest_10q_quarter(ctx: Context):
     return qs[-1]
 
 
+QUARTERS_SHOWN = 8
+
+
 def compute(ctx: Context) -> dict[str, dict[str, Metric]]:
     cal, cfg = ctx.cal, ctx.cfg
     out = {"revenue": {}, "revenue_yoy": {}, "revenue_cagr_3y": {}}
@@ -36,6 +39,10 @@ def compute(ctx: Context) -> dict[str, dict[str, Metric]]:
         cum = cal._cum("revenue", lq.fy_key, lq.q)
         out["ytd_revenue"][lq.key] = (cal._m(cum) if cum else
                                       missing("usd", "year-to-date revenue", f"no year-to-date revenue for {lq.key}"))
+
+    # Quarterly revenue for the chart beside the performance narrative (Ashley: quarterly revenue, not YoY growth).
+    # The last QUARTERS_SHOWN quarters with a filed period end; Q4 is derived as annual - (Q1+Q2+Q3).
+    out["quarterly_revenue"] = {q.key: cal.flow("revenue", q) for q in [q for q in cal.quarters if q.end][-QUARTERS_SHOWN:]}
 
     fys = cal.fiscal_years
     if fys:

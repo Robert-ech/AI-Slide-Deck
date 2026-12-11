@@ -15,6 +15,20 @@ function money(value: number): string {
   return `${sign}$${Math.round(v).toLocaleString()}`;
 }
 
+/** How a year's split was made to add up, and any model-check disagreement: shown on hover, not printed. */
+function debtNotes(year: EngineMemoExtras["debtComposition"][number]): string {
+  return [
+    year.adjusted?.length ? `How it adds up: ${year.adjusted.join("; ")}.` : "",
+    year.review?.flagged.length && !year.review.agrees
+      ? `Model check flagged ${year.review.flagged.map((f) => f.line.split("|").pop()!.replace(/Member$/, "")).join(", ")}: ${year.review.note}.` : "",
+  ].filter(Boolean).join("\n");
+}
+
+/** Width base for a split bar: drawn blocks only (a negative "Less: discounts..." line is listed, not drawn). */
+function positiveSum(segments: { value: number | null }[]): number {
+  return Math.max(1, segments.reduce((sum, s) => sum + Math.max(0, s.value ?? 0), 0));
+}
+
 export function formatCell(cell: Pick<CreditCell, "value" | "unit"> & { status?: CreditCell["status"] }, key = ""): string {
   if (cell.status === "not_meaningful") return "n.m.";
   if (cell.status === "not_applicable") return "n/a";
@@ -37,7 +51,7 @@ export function engineCitedSourceIds(engine: EngineMemoExtras | undefined): stri
   return [...new Set([
     ...engine.table.flatMap((row) => row.cells.flatMap((c) => c.sourceIds)),
     ...engine.snapshot.flatMap((c) => c.sourceIds),
-    ...engine.debtComposition.flatMap((y) => y.sourceIds),
+    ...engine.debtComposition.flatMap((y) => [...y.sourceIds, ...(y.leverage?.sourceIds ?? [])]),
     ...(engine.reputation?.legalSourceId ? [engine.reputation.legalSourceId] : []),
   ])];
 }
@@ -61,13 +75,13 @@ export default function EngineCreditDetail({ memo }: { memo: Memo }) {
   const rep = engine.reputation;
 
   return <>
-    <div className="dossier-section-title"><span>07 / CREDIT DETAIL · 10-K FISCAL YEARS</span><p>Daksh&apos;s metrics engine · amber = estimated · N/A = not reported · n.m. = not meaningful</p></div>
+    <div className="dossier-section-title"><span>07 / CREDIT DETAIL · 10-K FISCAL YEARS</span><p>Amber = estimated · n.m. = not meaningful</p></div>
     <table className="engine-table">
       <thead><tr><th />{engine.columns.map((p) => <th key={p} title={engine.labels[p]}>{short(p)}</th>)}</tr></thead>
       {groups.map((group) => <tbody key={group}>
         <tr className="engine-group"><td colSpan={engine.columns.length + 1}>{group}</td></tr>
         {engine.table.filter((row) => row.group === group).map((row) => <tr key={row.key}>
-          <th scope="row">{row.label}{row.key === "fccr" && <small> vs 1.20× ref.</small>}</th>
+          <th scope="row">{row.label}</th>
           {row.cells.map((cell) => <td key={cell.period} className={cell.status === "estimated" ? "engine-estimated" : cell.status !== "ok" ? "engine-na" : ""}
             title={[cell.formula, cell.reason, cell.flags.join(", ").replace(/_/g, " ")].filter(Boolean).join(" · ")}>
             {formatCell(cell, row.key)}{cell.value !== null && cell.sourceIds.length > 0 && <Cite ids={cell.sourceIds} sources={memo.sources} />}
@@ -82,18 +96,17 @@ export default function EngineCreditDetail({ memo }: { memo: Memo }) {
 
     <div className="engine-two-up">
       <section className="dossier-panel" aria-label="Debt by seniority">
-        <div className="dossier-panel-head"><div><span>08 / DEBT SPLIT</span><h3>Senior vs other debt</h3></div><span className="panel-period">10-K XBRL</span></div>
+        <div className="dossier-panel-head"><div><span>08 / DEBT &amp; LEVERAGE</span><h3>Debt split and leverage by year</h3></div><span className="panel-period">10-K XBRL</span></div>
         {engine.debtComposition.length ? engine.debtComposition.map((year) => <div className="engine-debt-row" key={year.label}>
-          <span>{year.label}</span>
+          <span>{year.label}{debtNotes(year) && <i className="engine-debt-info" title={debtNotes(year)} aria-label={debtNotes(year)}>ⓘ</i>}</span>
           {year.status === "ok" && year.total ? <div className="engine-debt-track" style={{ width: `${Math.max(8, year.total / debtMax * 100)}%` }}>
-            {year.segments.filter((s) => (s.value ?? 0) > 0).map((s, i) => <i key={`${s.name}-${i}`} className={SENIORITY_CLASS[s.seniority ?? ""] ?? "seg-unstated"} style={{ width: `${(s.value as number) / year.total! * 100}%` }}
+            {year.segments.filter((s) => (s.value ?? 0) > 0).map((s, i) => <i key={`${s.name}-${i}`} className={SENIORITY_CLASS[s.seniority ?? ""] ?? "seg-unstated"} style={{ width: `${(s.value as number) / positiveSum(year.segments) * 100}%` }}
               title={`${s.name}: ${money(s.value as number)} · seniority ${s.seniority ?? "not stated"}${s.secured === true ? " · secured" : s.secured === false ? " · unsecured" : ""}\n${s.instruments.map((x) => `${x.name}${x.value != null ? ` ${money(x.value)}` : ""}`).join("\n")}`} />)}
           </div> : <em className="engine-na">Not split{year.reason ? ` · ${year.reason}` : ""}</em>}
           <b>{year.total ? money(year.total) : ""}<Cite ids={year.sourceIds} sources={memo.sources} /></b>
-          {year.status === "ok" && year.total ? <small>{year.segments.filter((s) => (s.value ?? 0) > 0).map((s) => `${s.seniority === "senior" ? "Senior" : s.seniority === "junior" ? "Subordinated" : "Not stated"}: ${s.name} ${money(s.value as number)}`).join(" · ")}</small> : null}
+          {year.leverage && (year.leverage.gross || year.leverage.net) ? <small className="engine-debt-leverage">Leverage {[year.leverage.gross && `${year.leverage.gross.value.toFixed(2)}× gross`, year.leverage.net && `${year.leverage.net.value.toFixed(2)}× net`].filter(Boolean).join(" · ")}{year.leverage.gross?.estimated || year.leverage.net?.estimated ? " (est.)" : ""} <Cite ids={year.leverage.sourceIds} sources={memo.sources} /></small> : null}
+          {year.status === "ok" && year.total ? <small>{year.segments.filter((s) => (s.value ?? 0) !== 0).map((s) => (s.value as number) < 0 ? `${s.name} −${money(-(s.value as number))}` : `${s.seniority === "senior" ? "Senior" : s.seniority === "junior" ? "Subordinated" : "Not stated"}: ${s.name} ${money(s.value as number)}`).join(" · ")}</small> : null}
         </div>) : <p className="dossier-empty-data">N/A · The engine produced no debt split.</p>}
-        {engine.debtComposition.some((y) => y.status === "ok") && engine.debtComposition.filter((y) => y.status === "ok").every((y) => y.segments.every((s) => !s.seniority)) &&
-          <p className="engine-debt-note">The 10-K does not label this debt senior or subordinated, so it is shown as “not stated” rather than guessed.</p>}
         <div className="engine-legend"><span><i className="seg-senior" /> Senior</span><span><i className="seg-junior" /> Subordinated</span><span><i className="seg-unstated" /> Seniority not stated</span></div>
       </section>
 
