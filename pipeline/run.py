@@ -301,8 +301,8 @@ def cross_check(metrics: dict, source_check, tolerance: float = CROSS_CHECK_TOLE
 # --------------------------------------------------------------------------- logo (FMP profile image)
 
 # Bump when the pipeline adds or changes a step; the app rebuilds bundles made by an older version.
-# 1: first integration  2: logo step + reputation retry  3: debt split rules + debt_review step  4: quarterly revenue series  5: credit ratings excerpt
-PIPELINE_VERSION = 5
+# 1: first integration  2: logo step + reputation retry  3: debt split rules + debt_review step  4: quarterly revenue series  5: credit ratings excerpt  6: implied carrying adjustment (MSFT)
+PIPELINE_VERSION = 6
 
 REPUTATION_ATTEMPTS = 3
 REPUTATION_RETRY_WAIT = 3.0   # seconds

@@ -15,6 +15,7 @@ const InsightSchema = z.object({
   revenueDrivers: Cited.nullish(),
   marginDrivers: Cited.nullish(),
   cashDrivers: Cited.nullish(),
+  workingCapitalDrivers: Cited.nullish(),
   debtTerms: Cited.nullish(),
   creditRating: Cited.nullish(),
   insights: z.array(z.object({
@@ -31,6 +32,7 @@ const SYSTEM = [
   "'revenueDrivers': at most 25 words naming the largest drivers of the latest fiscal-year revenue change shown in revenueBridge, from the results_of_operations excerpts: segments, regions or business lines first, then the underlying reasons (e.g. 'Google Services +$37.8B and Google Cloud +$15.5B, on search, YouTube ads and AI infrastructure demand' or 'higher U.S. and international comparable sales from more transactions and larger tickets'). Begin with the drivers themselves; do NOT write 'revenue increased', the total, or the total change (the memo prints those). Give a driver a $ or % amount only when the filing states that amount for the change, and never list a sub-total that overlaps others (a product-family total inside a segment, total company growth) as if it were an additive driver. Null if no excerpt explains the change.",
   "'marginDrivers': at most 25 words on why the margins in marginMoves changed, from the operating_costs and results_of_operations excerpts (e.g. 'mix shift to higher-margin advertising and membership income, offset by higher liability claims and a PhonePe share-based compensation charge'). Do NOT restate the margins or their changes (the memo prints those). Null if no excerpt explains them.",
   "'cashDrivers': at most 25 words on why operating cash flow, capital expenditures and shareholder distributions in cashMoves changed, from the cash_flows excerpts (e.g. 'higher operating income and lower cash taxes, partly offset by higher capex for supply-chain automation and larger buybacks'). Do NOT restate EBITDA, FCF or distribution amounts (the memo prints those). Null if no excerpt explains them.",
+  "'workingCapitalDrivers': at most 25 words on seasonality and working capital: which quarter peaks and why, and any stated inventory build or payables / receivables timing, from the customers_and_seasonality, cash_flows and liquidity_and_capital excerpts (e.g. 'the fourth quarter, including the holiday season, is the largest by sales'), adding an inventory or payables point only if the excerpt states one. Do NOT restate the days figures in workingCapitalMoves (the memo prints those). State only what the excerpt says; no vague endings like 'timing shifts' or 'working capital shifts'. Null if no excerpt covers it.",
   "'debtTerms': only when a debt_note excerpt is supplied: at most 25 words, in your own words as short lower-case clauses separated by semicolons, covering what the note states about seniority (senior / subordinated, unsecured / secured), the borrower or guarantors, committed credit lines and how much is undrawn, and financial covenants (e.g. 'senior unsecured notes; $15.0B committed lines, all undrawn; no financial covenants restricting dividends'). Never quote the filing's sentences. Leave out any item the note does not state; never write 'not mentioned' or 'not disclosed'. No interest amounts or rates (the memo prints those). Cite the debt_note excerpt. Null otherwise.",
   "'creditRating': only when a credit_ratings excerpt is supplied: from the most recent one (10-Q over 10-K), each agency's long-term rating (corporate / issuer, else senior unsecured; not commercial paper) and the outlook if stated, then the as-of date, as 'S&P AA · Moody's Aa2 · Fitch AA (long-term debt, as of October 31, 2026)'. Copy each grade exactly as the excerpt writes it. Cite that excerpt. Null otherwise.",
   "'insights': short items tagged with the memo section they belong to:",
@@ -44,7 +46,7 @@ const SYSTEM = [
   "Do not mention interest coverage (EBITDA / interest); the memo reports leverage instead.",
   "Never infer a causal driver or a dollar amount unless a source states it. Do not make an underwriting decision or a pass/fail judgment. Skip an item rather than guess.",
   "Every text must cite at least one source id from the supplied list, copied exactly as given.",
-  "Reply with JSON only: {\"lendingView\": C|null, \"revenueDrivers\": C|null, \"marginDrivers\": C|null, \"cashDrivers\": C|null, \"debtTerms\": C|null, \"creditRating\": C|null, \"insights\": [{\"kind\": \"performance\"|\"credit\"|\"growth\"|\"industry\", \"text\": string, \"evidenceIds\": [string]}]} where C is {\"text\": string, \"evidenceIds\": [string]}.",
+  "Reply with JSON only: {\"lendingView\": C|null, \"revenueDrivers\": C|null, \"marginDrivers\": C|null, \"cashDrivers\": C|null, \"workingCapitalDrivers\": C|null, \"debtTerms\": C|null, \"creditRating\": C|null, \"insights\": [{\"kind\": \"performance\"|\"credit\"|\"growth\"|\"industry\", \"text\": string, \"evidenceIds\": [string]}]} where C is {\"text\": string, \"evidenceIds\": [string]}.",
 ].join(" ");
 
 type ChatClient = { chat: { completions: { create: (body: Record<string, unknown>) => Promise<{ choices: { message: { content: string | null } }[] }> } } };
@@ -123,6 +125,25 @@ export function cashMoves(table: CreditRow[] | undefined): Moves | null {
   return parts.length ? { text: `EBITDA / FCF ${period}: ${parts.join("; ")}`, sourceIds: [...new Set(ids)] } : null;
 }
 
+/** "Working capital FY2026: inventory 40.1 days (−0.1), receivables 5.8 (+0.4), payables 43.0 (+1.1); cash conversion cycle 2.9 days (−0.9)". */
+export function workingCapitalMoves(table: CreditRow[] | undefined): Moves | null {
+  const parts: string[] = []; const ids: string[] = [];
+  let period = "";
+  const days = (v: number) => v.toFixed(1).replace(/^-/, "−");
+  for (const [key, label] of [["dio", "inventory"], ["dso", "receivables"], ["dpo", "payables"]] as const) {
+    const { prior, latest } = lastTwo(table, key);
+    if (latest?.value == null) continue;
+    period = latest.period;
+    parts.push(`${label} ${days(latest.value)}${parts.length ? "" : " days"}${prior?.value != null ? ` (${signed(latest.value - prior.value, days)})` : ""}`);
+    ids.push(...latest.sourceIds);
+  }
+  if (!parts.length) return null;
+  const c = lastTwo(table, "ccc");
+  const ccc = c.latest?.value != null ? `; cash conversion cycle ${days(c.latest.value)} days${c.prior?.value != null ? ` (${signed(c.latest.value - c.prior.value, days)})` : ""}` : "";
+  if (c.latest?.value != null) ids.push(...c.latest.sourceIds);
+  return { text: `Working capital ${period}: ${parts.join(", ")}${ccc}`, sourceIds: [...new Set(ids)] };
+}
+
 /** Pre-formatted figures the lending view may quote, so its numbers match the memo. */
 export function keyFigures(metrics: Metric[], table: CreditRow[] | undefined, bridge: string | null): string[] {
   const out: string[] = [];
@@ -175,6 +196,7 @@ export async function draftInsightsWithGemini(input: GeminiDraftInput, client?: 
   const service = debtService(input.metrics);
   const margins = marginMoves(input.table);
   const cash = cashMoves(input.table);
+  const wc = workingCapitalMoves(input.table);
   const figures = keyFigures(input.metrics, input.table, bridge);
   const llm: ChatClient = client ?? new OpenAI({
     apiKey: process.env.LLM_API_KEY, baseURL: process.env.LLM_BASE_URL || undefined, timeout: 90_000, maxRetries: 2,
@@ -186,7 +208,7 @@ export async function draftInsightsWithGemini(input: GeminiDraftInput, client?: 
     messages: [
       { role: "system", content: SYSTEM },
       { role: "user", content: JSON.stringify({
-        keyFigures: figures, revenueBridge: bridge, marginMoves: margins?.text ?? null, cashMoves: cash?.text ?? null,
+        keyFigures: figures, revenueBridge: bridge, marginMoves: margins?.text ?? null, cashMoves: cash?.text ?? null, workingCapitalMoves: wc?.text ?? null,
         metrics, annualTrends: input.annual,
         sources: publicSources.map(({ id, title, kind, url, publishedAt, note }) => ({ id, title, kind, url, publishedAt, note })),
       }) },
@@ -215,6 +237,7 @@ export async function draftInsightsWithGemini(input: GeminiDraftInput, client?: 
   const drivers = usable(parsed.revenueDrivers, bridge ?? "");
   const marginWhy = usable(parsed.marginDrivers, margins?.text ?? "");
   const cashWhy = usable(parsed.cashDrivers, cash?.text ?? "");
+  const wcWhy = usable(parsed.workingCapitalDrivers, wc?.text ?? "");
   const terms = usable(parsed.debtTerms);
   const rating = usable(parsed.creditRating);
   const ratingItem = rating && gradesTraceable(rating.text, noteOf(rating.evidenceIds)) ? item("rating", rating.text, rating.evidenceIds) : null;
@@ -224,6 +247,7 @@ export async function draftInsightsWithGemini(input: GeminiDraftInput, client?: 
   const bridgeItem = bridge && drivers ? item("performance", `${bridge}: ${driversOnly(drivers.text)}.`, [...drivers.evidenceIds, ...revenueIds]) : null;
   const marginItem = margins && marginWhy ? item("performance", `${margins.text}; ${lowerFirst(clause(marginWhy.text))}.`, [...marginWhy.evidenceIds, ...margins.sourceIds]) : null;
   const cashItem = cash ? item("credit", cashWhy ? `${cash.text}; ${lowerFirst(clause(cashWhy.text))}.` : `${cash.text}.`, [...(cashWhy?.evidenceIds ?? []), ...cash.sourceIds]) : null;
+  const wcItem = wc ? item("credit", wcWhy ? `${wc.text}; ${lowerFirst(clause(wcWhy.text))}.` : `${wc.text}.`, [...(wcWhy?.evidenceIds ?? []), ...wc.sourceIds]) : null;
   const serviceItem = service ? item("credit", terms ? `${service}; ${lowerFirst(clause(terms.text))}.` : `${service}.`, [...(terms?.evidenceIds ?? []), ...interestIds]) : null;
 
   // Section caps keep page 2 to its length: the model adds up to 1 performance (latest quarter),
@@ -240,6 +264,7 @@ export async function draftInsightsWithGemini(input: GeminiDraftInput, client?: 
     ...(marginItem ? [marginItem] : []),
     ...modelItems.filter((i) => section(i.kind) === "performance"),
     ...(cashItem ? [cashItem] : []),
+    ...(wcItem ? [wcItem] : []),
     ...modelItems.filter((i) => section(i.kind) === "credit"),
     ...(serviceItem ? [serviceItem] : []),
     ...modelItems.filter((i) => !["performance", "credit"].includes(section(i.kind))),

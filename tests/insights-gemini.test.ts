@@ -76,6 +76,9 @@ test("margin and EBITDA / FCF lines are computed from the engine table; untracea
     row("ebitda", 42.321e9, 44.028e9), row("fcf", 12.66e9, 14.923e9), row("distributions", 11.182e9, 15.595e9)];
   assert.equal(marginMoves(table)?.text, "Margins FY2026: gross 24.2% (+8bp), operating 4.2% (−13bp), EBITDA 6.2% (−4bp)");
   assert.equal(cashMoves(table)?.text, "EBITDA / FCF FY2026: EBITDA $44.0B (+$1.7B); FCF $14.9B (+$2.3B); distributions $15.6B, 105% of FCF");
+  const { workingCapitalMoves } = await import("../src/lib/insights-gemini");
+  const wc = [row("dio", 40.25, 40.12), row("dso", 5.40, 5.77), row("dpo", 41.84, 42.99), row("ccc", 3.81, 2.90)];
+  assert.equal(workingCapitalMoves(wc)?.text, "Working capital FY2026: inventory 40.1 days (−0.1), receivables 5.8 (+0.4), payables 43.0 (+1.1); cash conversion cycle 2.9 days (−0.9)");
   assert.ok(numbersTraceable("rests on 4.7% growth and 1.0x leverage", "4.7% revenue growth; 1.0x gross leverage"));
   assert.ok(!numbersTraceable("rests on 9.9% growth", "4.7% revenue growth"));
 });

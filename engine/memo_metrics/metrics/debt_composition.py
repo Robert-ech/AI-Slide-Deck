@@ -25,6 +25,10 @@ CONCEPT_LABELS = {"UnsecuredDebt": "Unsecured debt", "SecuredDebt": "Secured deb
 # fair value hedges"); notes are listed at principal, total debt is after these
 ADJUSTMENT_RE = re.compile(r"discount|issuancecost|deferredloancost|deferredfinancingcost|fairvaluehedge|unamortized",
                            re.I)
+# the 10-K principal maturity schedule (same buckets as metrics/debt.py); an implied carrying adjustment is
+# allowed only up to this share of total debt
+MATURITY_BUCKETS = ("maturity_y1", "maturity_y2", "maturity_y3", "maturity_y4", "maturity_y5", "maturity_after_y5")
+IMPLIED_MAX = 0.20
 # parts of total funded debt that filers report on the balance sheet but rarely tag per instrument
 UNTAGGED_INPUTS = {"short_term_borrowings": "Short-term borrowings", "operating_lease_liability": "Operating lease liabilities"}
 
@@ -300,6 +304,25 @@ def bars(ctx: Context) -> list[dict]:
         classified = sum(b["value"] for b in blocks)
         bar["classified_sum"] = classified
         gap = total - classified
+        if abs(gap) > tol * abs(total):
+            # Notes are tagged at principal, total debt is the carrying amount. When the filer does not tag the
+            # difference (Microsoft: discounts, issuance costs and the premium from its 2017 debt exchange), but the
+            # instrument principal equals the 10-K maturity schedule, the difference can only be those carrying
+            # adjustments: show it as an implied "Less:" line instead of leaving the year unsplit.
+            schedule = [ctx.cal.balance(b, on).value for b in MATURITY_BUCKETS]
+            principal = sum(v for v in schedule if v is not None) if any(v is not None for v in schedule) else None
+            # carrying below principal only: debt above principal is usually untagged borrowings (commercial paper),
+            # not a premium, so a positive gap stays unsplit
+            if (principal and gap < 0 and abs(classified - principal) <= tol * principal and -gap <= IMPLIED_MAX * abs(total)
+                    and not any(b.get("kind") == "adjustment" for b in blocks)):
+                blocks = blocks + [{"name": "Less: discounts, premiums & issuance costs (implied)",
+                                    "seniority": None, "secured": None, "value": gap, "instruments": [], "accn": None,
+                                    "kind": "adjustment"}]
+                how = how + [f"instrument principal {_usd(classified)} equals the 10-K maturity schedule, so the "
+                             f"{_usd(abs(gap))} difference to total debt is carrying-value adjustments (implied, not tagged)"]
+                bar["principal"] = classified
+                bar["classified_sum"] = classified + gap
+                gap = 0.0
         if abs(gap) > tol * abs(total):
             _unsplit(bar, total, f"instrument balances add up to {_usd(classified)}, not total funded debt {_usd(total)}")
             continue

@@ -163,7 +163,7 @@ export function runPipeline(ticker: string, root = process.cwd()): Promise<strin
 }
 
 /** Must match PIPELINE_VERSION in pipeline/run.py. */
-export const PIPELINE_VERSION = 5;
+export const PIPELINE_VERSION = 6;
 
 /** A bundle is rebuilt when an older pipeline made it, or when it is older than ENGINE_BUNDLE_MAX_AGE_HOURS (default 24). */
 export function bundleIsStale(bundle: EngineBundle, now = Date.now()): boolean {

@@ -36,10 +36,19 @@ def run(ctx: Context, metrics: dict, series: dict | None = None) -> list[dict]:
         total = inputs.total_funded_debt(ctx, fy)
         debt = None if total.value is None else total.value - sum(
             v or 0 for k, v in total.inputs.items() if k in ("short_term_borrowings", "operating_lease_liability"))
+        # the schedule is principal; when the debt split showed principal differs from the carrying amount only by
+        # discounts / premiums / issuance costs (debt_composition "principal"), compare with that principal
+        principal = next((b.get("principal") for b in (series or {}).get("debt_composition", [])
+                          if b.get("label") == fy.key and b.get("principal")), None)
         if debt:
-            out.append({"name": "maturities_match_debt", "period": fy.key,
-                        "passed": _close(sum(mats), debt, ctx.cfg.maturity_tolerance),
-                        "detail": f"maturities {sum(mats)} vs long-term debt {debt}"})
+            ok = _close(sum(mats), debt, ctx.cfg.maturity_tolerance)
+            if not ok and principal and _close(sum(mats), principal, ctx.cfg.maturity_tolerance):
+                out.append({"name": "maturities_match_debt", "period": fy.key, "passed": True,
+                            "detail": f"maturities {sum(mats)} vs principal {principal} (long-term debt {debt} is after "
+                                      f"discounts, premiums and issuance costs)"})
+            else:
+                out.append({"name": "maturities_match_debt", "period": fy.key, "passed": ok,
+                            "detail": f"maturities {sum(mats)} vs long-term debt {debt}"})
     ltm_rev = cal.flow("revenue", cal.ltm) if cal.ltm.end not in [f.end for f in cal.fiscal_years] else None
     if ltm_rev is not None and ltm_rev.value is not None:
         out.append({"name": "ltm_cross_check", "period": "LTM", "passed": "review" not in ltm_rev.flags,
