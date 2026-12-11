@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
     // Analyst-entered sources first, so Vidit's "Dated public evidence" block keeps showing them ahead of Dom's headlines.
     const sources = [...publicSources, ...financials.sources];
     const factSource = new Map(financials.facts.map((fact) => [fact.id, fact.sourceId]));
-    const generated = await generateInsights(financials.metrics, sources, financials.annualTrends, factSource);
+    const generated = await generateInsights(financials.metrics, sources, financials.annualTrends, factSource, financials.engine?.table);
     const memo: Memo = {
       id: crypto.randomUUID(),
       company: financials.company,

@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 
 const Update = z.object({
   insights: z.array(z.object({
-    id: z.string(), kind: z.enum(["performance", "credit", "growth", "risk", "context", "industry"]),
+    id: z.string(), kind: z.enum(["performance", "credit", "growth", "risk", "context", "industry", "lending"]),
     text: z.string().trim().min(1).max(600), evidenceIds: z.array(z.string()).min(1), reviewed: z.boolean(),
   })).min(1).max(8).optional(),
   sourceReviews: z.array(z.object({ id: z.string().min(1), reviewed: z.boolean() })).max(30).optional(),

@@ -112,7 +112,7 @@ export type GoogleTrendsSeries = {
 
 export type Insight = {
   id: string;
-  kind: "performance" | "credit" | "growth" | "risk" | "context" | "industry";
+  kind: "performance" | "credit" | "growth" | "risk" | "context" | "industry" | "lending";
   text: string;
   evidenceIds: string[];
   reviewed: boolean;

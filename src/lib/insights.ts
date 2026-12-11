@@ -3,6 +3,7 @@ import { z } from "zod";
 import { zodTextFormat } from "openai/helpers/zod";
 import type { Insight, Metric, Source, TrendPoint } from "./types";
 import { draftInsightsWithGemini, geminiConfigured } from "./insights-gemini";   // local integration
+import type { CreditRow } from "./engine-types";
 
 const InsightSchema = z.object({
   insights: z.array(z.object({
@@ -53,13 +54,13 @@ export function fallbackInsights(
 }
 
 export async function generateInsights(
-  metrics: Metric[], sources: Source[], annual: TrendPoint[], factSource: Map<string, string>,
+  metrics: Metric[], sources: Source[], annual: TrendPoint[], factSource: Map<string, string>, table?: CreditRow[],
 ): Promise<{ insights: Insight[]; mode: "openai" | "gemini" | "local-draft"; warning?: string }> {
   const fallback = fallbackInsights(metrics, sources, annual, factSource);
   // Local integration: with no OpenAI key, draft with Gemini (LLM_API_KEY) when it is set; same rules, same fallback.
   if (geminiConfigured()) {
     try {
-      return { insights: await draftInsightsWithGemini({ metrics, sources, annual, factSource }), mode: "gemini" };
+      return { insights: await draftInsightsWithGemini({ metrics, sources, annual, factSource, table }), mode: "gemini" };
     } catch (error) {
       return { insights: fallback, mode: "local-draft",
         warning: `Gemini draft was unavailable; local observations were used. ${error instanceof Error ? error.message : "Unknown error"}` };

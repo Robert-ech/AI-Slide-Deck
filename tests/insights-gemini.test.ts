@@ -6,7 +6,7 @@ import type { Metric, Source } from "../src/lib/types";
 
 const sources: Source[] = [
   { id: "sec:0000000000-26-000001", title: "10-K", url: "https://www.sec.gov/x", kind: "filing", access: "public" },
-  { id: "ctx:YETI:results-1", title: "10-K MD&A excerpt", url: "https://www.sec.gov/x", kind: "filing", access: "public", note: "Explains: Revenue. SYNTHETIC" },
+  { id: "ctx:YETI:results-1", title: "10-K MD&A excerpt", url: "https://www.sec.gov/x", kind: "filing", access: "public", note: "Explains: Revenue. SYNTHETIC: Services up $37.8 billion, Cloud up $15.5 billion; $10.0 billion committed lines." },
   { id: "lic:1", title: "Licensed", url: "https://example.com", kind: "industry", access: "licensed" },
 ];
 const metrics: Metric[] = [{ id: "revenue", label: "Revenue", period: "FY2025", value: 100, unit: "USD", formula: "reported",
@@ -66,4 +66,16 @@ test("revenue bridge and debt service figures come from code, not the model", as
   assert.equal(out[0].text, "FY2024 $350.0B → FY2025 $402.8B (+$52.8B, 15.1%): Services +$37.8B and Cloud +$15.5B.");
   assert.deepEqual(out[0].evidenceIds, ["ctx:YETI:results-1", sec]);
   assert.equal(out[2].text, "Debt service: $736.0M interest in FY2025; senior unsecured notes; $10.0B committed lines, all undrawn.");
+});
+
+test("margin and EBITDA / FCF lines are computed from the engine table; untraceable numbers are rejected", async () => {
+  const { marginMoves, cashMoves, numbersTraceable } = await import("../src/lib/insights-gemini");
+  const cell = (period: string, value: number) => ({ period, value, unit: "percent" as const, status: "ok" as const, reason: null, flags: [], formula: "", sourceIds: ["sec:1"] });
+  const row = (key: string, a: number, b: number) => ({ key, label: key, group: "", cells: [cell("FY2025", a), cell("FY2026", b)] });
+  const table = [row("gross_margin", 24.13, 24.21), row("operating_margin", 4.35, 4.22), row("ebitda_margin", 6.27, 6.23),
+    row("ebitda", 42.321e9, 44.028e9), row("fcf", 12.66e9, 14.923e9), row("distributions", 11.182e9, 15.595e9)];
+  assert.equal(marginMoves(table)?.text, "Margins FY2026: gross 24.2% (+8bp), operating 4.2% (−13bp), EBITDA 6.2% (−4bp)");
+  assert.equal(cashMoves(table)?.text, "EBITDA / FCF FY2026: EBITDA $44.0B (+$1.7B); FCF $14.9B (+$2.3B); distributions $15.6B, 105% of FCF");
+  assert.ok(numbersTraceable("rests on 4.7% growth and 1.0x leverage", "4.7% revenue growth; 1.0x gross leverage"));
+  assert.ok(!numbersTraceable("rests on 9.9% growth", "4.7% revenue growth"));
 });

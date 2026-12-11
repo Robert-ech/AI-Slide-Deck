@@ -119,6 +119,7 @@ export default function MemoView({ memo }: { memo: Memo }) {
   const performance = memo.insights.filter((insight) => ["performance", "context"].includes(insight.kind));
   const growth = memo.insights.filter((insight) => insight.kind === "growth");
   const industryInsights = memo.insights.filter((insight) => insight.kind === "industry");
+  const lendingView = memo.insights.find((insight) => insight.kind === "lending");
   const credit = memo.insights.filter((insight) => ["credit", "risk"].includes(insight.kind));
   const datedPublicEvidence = memo.sources.filter((source) => ["public-news", "company-release", "earnings-transcript"].includes(source.kind) && source.access === "public" && source.publishedAt).slice(0, 2);
   const industrySource = memo.industry && memo.sources.find((source) => source.id === memo.industry?.sourceId);
@@ -142,6 +143,7 @@ export default function MemoView({ memo }: { memo: Memo }) {
   return <div className="dossier-preview" id="print-memo">
     <PageFrame memo={memo} page={1} title="Financial position" total={pageCount}>
       {memo.company.description && memo.company.descriptionSourceId && <section className="dossier-overview" aria-label="Business overview"><span>BUSINESS OVERVIEW{memo.company.industry && <small className="dossier-industry">{memo.company.industry}{memo.company.sic ? ` · SIC ${memo.company.sic}` : ""}</small>}</span><p>{memo.company.description} <Citation ids={[memo.company.descriptionSourceId]} sources={memo.sources} /></p></section>}
+      {lendingView && <section className="dossier-lending" aria-label="Lending view"><span>LENDING VIEW</span><p>{lendingView.text} <Citation ids={lendingView.evidenceIds} sources={memo.sources} /></p></section>}
       <EngineCheckAlert engine={memo.engine} />
       <div className="dossier-section-title"><span>01 / KEY MEASURES</span></div>
       <div className={`dossier-metric-grid${availableSlots.length > 6 ? " is-wide" : ""}`}>{availableSlots.map(({ label, metric }) => <div className={`dossier-metric${metric?.status === "estimated" ? " engine-estimated" : ""}`} key={label}>
