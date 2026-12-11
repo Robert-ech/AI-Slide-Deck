@@ -120,6 +120,6 @@ export default function EngineCreditDetail({ memo }: { memo: Memo }) {
       </section>
     </div>
 
-    <p className="dossier-method">{passed}/{engine.checks.length} engine checks passed{engine.checks.some((c) => !c.passed) ? " (failures shown on page 1)" : ""}. Figures are from 10-K filings; the 10-Q is used only for the latest-quarter revenue box. FCCR and leverage are screening ratios, not covenant calculations. {engine.excerptCount} filing excerpts were available to the narrative writer.{engine.pipeline.failedSteps.length ? ` Pipeline steps not completed: ${engine.pipeline.failedSteps.join(", ")}.` : ""}</p>
+    <p className="dossier-method">{passed}/{engine.checks.length} engine checks passed{engine.checks.some((c) => !c.passed) ? " (failures shown on page 1)" : ""}. Annual credit figures come from 10-K filings; 10-Q filings support the quarterly revenue chart and latest-quarter revenue box. FCCR and leverage are screening ratios, not covenant calculations. {engine.excerptCount} filing excerpts were available to the narrative writer.{engine.pipeline.failedSteps.length ? ` Pipeline steps not completed: ${engine.pipeline.failedSteps.join(", ")}.` : ""}</p>
   </>;
 }

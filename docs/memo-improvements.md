@@ -10,7 +10,7 @@ This list combines the team feedback screenshot with the existing [Ashley review
 
 ## Decisions and evidence needed before a final memo
 
-1. **Metric order and definitions:** Ashley should rank the six headline measures and approve the fixed-charge-coverage formula and required inputs. Keep that ratio N/A until then.
+1. **Metric order and definitions:** Ashley should rank the six headline measures and approve the fixed-charge-coverage formula and required inputs. The fixed previews show N/A; the generated memo labels its current FCCR calculation as a provisional screening ratio.
 2. **Issuer-specific reconciliation:** Validate revenue and gross-margin bases, EBITDA inputs, debt scope, and maturity face-value versus carrying-value differences against the original filings for the first live validation company.
 3. **Business writing:** Obtain an anonymized example of the desired style. Check every driver, risk, and opportunity claim against a dated source, and keep causal language within what that source supports.
 4. **External signals:** Agree on the Google Trends query, geography, and period. Add a real reviewed export and describe it as relative search interest. Add a rating only with a dated, scoped source.
