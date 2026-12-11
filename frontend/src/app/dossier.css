@@ -47,3 +47,13 @@
 .dossier-print-measure .dossier-followup{grid-template-columns:170px 1fr}
 @page{size:letter;margin:0}
 @media print{html,body{width:8.5in;background:white!important}.dossier-preview{display:block;gap:0}.dossier-preview-note{display:none}.dossier-page{width:8.5in;max-width:none;height:11in;min-height:0;margin:0;padding:.36in .4in .3in;box-shadow:none;border:0;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}.dossier-page:last-child{break-after:auto;page-break-after:auto}.dossier-head-main h2{font-size:36px}.dossier-page-body{padding-top:14px}.dossier-narrative-grid{grid-template-columns:1fr 1fr;margin:20px 0}.dossier-context-grid{grid-template-columns:1fr 1fr}.dossier-narrative-section p{font-size:9px;line-height:1.45;margin-bottom:10px}.dossier-source-section{margin-top:18px}.dossier-source-section li{grid-template-columns:20px 1fr 120px;padding:5px 0}.dossier-foot{margin-top:auto}.dossier-metric{min-height:79px}.dossier-chart-grid{grid-template-columns:1.15fr .85fr}.dossier-lede{grid-template-columns:95px 1fr}.dossier-followup{grid-template-columns:170px 1fr}}
+
+.dossier-annual-chart{margin:12px 0 9px}
+.dossier-bar-chart{display:grid;grid-template-columns:38px minmax(0,1fr);gap:7px;height:118px}
+.dossier-bar-axis{display:flex;flex-direction:column;justify-content:space-between;text-align:right;padding:1px 0;color:#71877c;font-size:7px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dossier-bar-plot{display:grid;gap:8px;position:relative;border-bottom:1px solid #819d90;background:repeating-linear-gradient(to bottom,#dce7dd 0 1px,transparent 1px 50%);min-width:0}
+.dossier-bar-column{height:100%;display:flex;align-items:flex-end;justify-content:center;position:relative;min-width:0}
+.dossier-bar-column b{position:absolute;top:2px;font-size:8px;color:#315d5d;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dossier-bar-column i{display:block;width:min(38px,68%);background:#2a6670;min-height:0}
+.dossier-bar-labels{display:grid;gap:8px;margin:5px 0 0 45px;text-align:center}
+.dossier-bar-labels div{min-width:0}.dossier-bar-labels strong{display:block;color:#425e57;font-size:8px}.dossier-bar-labels span{display:block;margin-top:2px;color:#9a7558;font-size:7px;font-variant-numeric:tabular-nums;white-space:nowrap}

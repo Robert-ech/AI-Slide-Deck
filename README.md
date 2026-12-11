@@ -33,7 +33,7 @@ npm run check:pilots:fixed
 npm run build
 ~~~
 
-The fixed check reconciles both bundled FY2026 previews without network access. Run npm run check:pilots after SEC access works or after importing the official JSON files; it checks fresh calculator output and does not silently substitute the fixed previews. [Pilot benchmarks](docs/pilot-benchmarks.md) give the filing arithmetic and maturity-basis differences. [Metric rules](docs/metric-spec.md) define formulas and N/A behavior. [Evidence imports](docs/evidence-imports.md) describe manual source and review requirements. [Ashley review brief](docs/ashley-review.md) lists the open layout, metric, writing, and Trends decisions.
+The fixed check reconciles both bundled FY2026 previews without network access. Run npm run check:pilots after SEC access works or after importing the official JSON files; it checks fresh calculator output and does not silently substitute the fixed previews. [Pilot benchmarks](docs/pilot-benchmarks.md) give the filing arithmetic and maturity-basis differences. [Metric rules](docs/metric-spec.md) define formulas and N/A behavior. [Evidence imports](docs/evidence-imports.md) describe manual source and review requirements. [Memo improvement list](docs/memo-improvements.md) tracks the latest frontend feedback and remaining memo decisions; [Ashley review brief](docs/ashley-review.md) gives the questions behind them.
 
 ## Local data and access
 

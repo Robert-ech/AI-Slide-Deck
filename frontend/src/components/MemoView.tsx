@@ -36,6 +36,18 @@ function Citation({ ids, sources }: { ids: string[]; sources: Source[] }) {
   return <span className="dossier-citations">{matches.map((source) => <a href={source.url} target="_blank" rel="noreferrer" key={source.id} title={source.title} aria-label={`Source ${sources.indexOf(source) + 1}: ${source.title}`}>[{sources.indexOf(source) + 1}]</a>)}</span>;
 }
 
+function AnnualRevenueBarChart({ annual, maxRevenue, showMargin }: { annual: Memo["annualTrends"]; maxRevenue: number; showMargin: boolean }) {
+  return <div className="dossier-annual-chart" role="img" aria-label={`Annual revenue bar chart: ${annual.map((point) => `${point.period} ${money(point.revenue)}${showMargin ? `, gross margin ${point.grossMargin!.toFixed(1)} percent` : ""}`).join("; ")}`}>
+    <div className="dossier-bar-chart">
+      <div className="dossier-bar-axis" aria-hidden="true"><span>{money(maxRevenue)}</span><span>{money(maxRevenue / 2)}</span><span>$0</span></div>
+      <div className="dossier-bar-plot" style={{ gridTemplateColumns: `repeat(${annual.length}, minmax(0, 1fr))` }} aria-hidden="true">{annual.map((point) => <div className="dossier-bar-column" key={point.end}>
+        <b>{money(point.revenue)}</b><i style={{ height: `${point.revenue == null ? 0 : Math.max(2, point.revenue / maxRevenue * 82)}%` }} />
+      </div>)}</div>
+    </div>
+    <div className="dossier-bar-labels" style={{ gridTemplateColumns: `repeat(${annual.length}, minmax(0, 1fr))` }} aria-hidden="true">{annual.map((point) => <div key={point.end}><strong>{point.period}</strong><span>{showMargin ? `${point.grossMargin!.toFixed(1)}% margin` : "Margin N/A"}</span></div>)}</div>
+  </div>;
+}
+
 function PageFrame({ memo, page, title, demo, children }: { memo: Memo; page: 1 | 2; title: string; demo: boolean; children: React.ReactNode }) {
   return <article className="dossier-page" id={page === 1 ? "financial-position" : "business-perspective"} aria-label={`Memo page ${page}: ${title}`}>
     <header className="dossier-head">
@@ -61,14 +73,6 @@ export default function MemoView({ memo, demo = false }: { memo: Memo; demo?: bo
   const maxRevenue = Math.max(1, ...annual.map((point) => point.revenue ?? 0));
   const marginSourceIds = factSources(annual.flatMap((point) => [...(point.grossProfitFactIds ?? []), ...(point.grossMarginBaseFactIds ?? [])]), memo.facts);
   const completeMarginTrend = annual.length >= 2 && annual.every((point) => point.grossMargin != null && (point.grossProfitFactIds?.length ?? 0) > 0 && (point.grossMarginBaseFactIds?.length ?? 0) > 0);
-  const marginValues = annual.map((point) => point.grossMargin ?? 0);
-  const marginFloor = Math.floor(Math.min(...marginValues) - 1);
-  const marginCeiling = Math.ceil(Math.max(...marginValues) + 1);
-  const marginCoordinates = annual.map((point, index) => {
-    const x = 12 + index * (276 / Math.max(1, annual.length - 1));
-    const y = 40 - ((point.grossMargin! - marginFloor) / Math.max(1, marginCeiling - marginFloor)) * 30;
-    return `${x},${y}`;
-  }).join(" ");
   const coverage = byId.get("fccr");
   const maturity = memo.debtMaturities?.reviewed && memo.sources.some((source) => source.id === memo.debtMaturities?.sourceId) ? memo.debtMaturities : null;
   const maturityBuckets = maturity?.buckets.filter((bucket) => [bucket.senior, bucket.junior, bucket.unclassified].some((value) => value !== null)) ?? [];
@@ -114,9 +118,8 @@ export default function MemoView({ memo, demo = false }: { memo: Memo; demo?: bo
       <div className="dossier-coverage"><div><span>IMPORTANT FOR CREDIT</span><strong>Fixed charge coverage</strong></div><div><b>{metricValue(coverage)}</b><small>{coverage?.unavailableReason ?? "Definition and inputs pending client approval"}</small></div></div>
       <div className="dossier-chart-grid">
         <section className="dossier-panel revenue-panel" aria-label="Annual revenue and gross margin trend"><div className="dossier-panel-head"><div><span>02 / OPERATING TREND</span><h3>Revenue &amp; gross margin</h3></div><span className="panel-period">ANNUAL</span></div>
-          <div className="dossier-revenue-chart">{annual.length ? annual.map((point) => <div className="dossier-revenue-row" key={point.end}><span>{point.period}</span><div className="dossier-revenue-track">{point.revenue != null && <i style={{ width: `${Math.max(4, point.revenue / maxRevenue * 100)}%` }} />}</div><b>{money(point.revenue)}</b><em>{completeMarginTrend ? `${point.grossMargin!.toFixed(1)}%` : "N/A"}</em></div>) : <div className="dossier-empty-data">Revenue N/A · Comparable annual facts unavailable</div>}</div>
-          {completeMarginTrend && <div className="dossier-margin-line"><svg viewBox="0 0 300 49" role="img" aria-label={`Gross margin: ${annual.map((point) => `${point.period} ${point.grossMargin!.toFixed(1)} percent`).join(", ")}`}><path d="M12 44H288" className="margin-axis" /><polyline points={marginCoordinates} className="margin-path" />{marginCoordinates.split(" ").map((coordinate, index) => { const [cx, cy] = coordinate.split(","); return <circle key={annual[index].end} cx={cx} cy={cy} r="3" className="margin-point" />; })}</svg></div>}
-          <div className="dossier-chart-legend"><span><i className="legend-swatch" /> Revenue <Citation ids={factSources(annual.flatMap((point) => point.revenueFactIds), memo.facts)} sources={memo.sources} /></span><span><i className="legend-dash" /> Gross margin {completeMarginTrend ? <Citation ids={marginSourceIds} sources={memo.sources} /> : "N/A"}</span></div>
+          {annual.some((point) => point.revenue != null) ? <AnnualRevenueBarChart annual={annual} maxRevenue={maxRevenue} showMargin={completeMarginTrend} /> : <div className="dossier-empty-data">Revenue N/A · Comparable annual facts unavailable</div>}
+          <div className="dossier-chart-legend"><span><i className="legend-swatch" /> Revenue <Citation ids={factSources(annual.flatMap((point) => point.revenueFactIds), memo.facts)} sources={memo.sources} /></span><span>Gross margin {completeMarginTrend ? <Citation ids={marginSourceIds} sources={memo.sources} /> : "N/A"}</span></div>
           {!completeMarginTrend && <p className="dossier-panel-note">Gross margin N/A · Comparable revenue and gross profit inputs have not been validated for all shown years.</p>}
         </section>
         <section className="dossier-panel maturity-panel" aria-label="Debt maturity schedule"><div className="dossier-panel-head"><div><span>03 / DEBT PROFILE</span><h3>Debt maturities</h3></div><span className="panel-period">{maturityBuckets.length ? maturity?.asOf : "N/A"}</span></div>
