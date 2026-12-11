@@ -63,3 +63,5 @@
 .engine-debt-note{font-size:7.5px;color:#6f867d;margin:6px 0 0;line-height:1.35}
 .dossier-head-main h2 .engine-logo{height:.62em;width:auto;max-width:2.4em;object-fit:contain;vertical-align:baseline;margin-left:.35em}
 .engine-debt-row small.engine-debt-how{color:#7a8d82;font-style:italic}
+.engine-debt-row small.engine-debt-leverage{color:#2f4f4a;font-size:8px;font-weight:700;font-variant-numeric:tabular-nums}
+.engine-debt-info{font-style:normal;margin-left:3px;font-size:7.5px;color:#8a9a92;cursor:help}@media print{.engine-debt-info{display:none}}

@@ -202,7 +202,10 @@ test("cross-check warns only on real differences; not-meaningful stays unavailab
     const lev = parts.metrics.find((x) => x.id === "leverage")!;
     assert.equal(lev.status, "unavailable");
     assert.equal(lev.unavailableReason, "ebitda <= 0");
-    assert.equal(parts.engine.table.find((r) => r.key === "gross_leverage")!.cells.at(-1)!.status, "not_meaningful");
+    // leverage now sits under the debt bars, not in the table: a not-meaningful multiple is left out, never shown as a number
+    assert.ok(!parts.engine.table.some((r) => r.key === "gross_leverage" || r.key === "interest_coverage"));
+    const fy25 = parts.engine.debtComposition.find((y) => y.label === "FY2025");
+    if (fy25) assert.equal(fy25.leverage?.gross, null);
     assert.ok(parts.annualTrends.every((p) => p.grossProfit !== null), "gross profit comes through from inputs.gross");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
