@@ -224,7 +224,7 @@ const LABELS: Record<string, string> = {
   gross_leverage: "Gross leverage", net_leverage: "Net leverage", interest_coverage: "Interest coverage",
   fccr: "Fixed charge coverage", fccr_reference: "FCCR reference", maturities: "Maturities",
   largest_maturity: "Largest maturity", peak_2y_window_share: "Peak 2-year maturity share",
-  implied_interest_rate: "Implied interest rate", cash_to_debt: "Cash / debt", cash: "Cash",
+  implied_interest_rate: "Implied interest rate", interest_expense: "Interest expense", cash_to_debt: "Cash / debt", cash: "Cash",
   current_ratio: "Current ratio", quick_ratio: "Quick ratio", dio: "Inventory days", dso: "Receivable days",
   dpo: "Payable days", ccc: "Cash conversion cycle", cfo: "Cash from operations", capex: "Capex", fcf: "Free cash flow",
   distributions: "Distributions", market_cap: "Market cap", enterprise_value: "Enterprise value", ev_to_ebitda: "EV / EBITDA",
@@ -308,7 +308,7 @@ function fySortKey(label: string): string {
 // ---------------------------------------------------------------- conversion
 
 export type MemoParts = {
-  company: { name: string; ticker: string; cik: string; description?: string; descriptionSourceId?: string; kind: "public" };
+  company: { name: string; ticker: string; cik: string; description?: string; descriptionSourceId?: string; industry?: string; sic?: string; kind: "public" };
   periodLabel: string;
   facts: FinancialFact[];
   metrics: Metric[];
@@ -354,6 +354,14 @@ export function bundleToMemoParts(input: EngineBundle): MemoParts {
     }
   }
   const mapSources = (ids: string[]) => [...new Set(ids.map((id) => sourceId.get(id)).filter((id): id is string => Boolean(id)))];
+
+  // Interest expense in $ (the engine's numerator for the implied rate), so the debt service line states what is paid.
+  for (const [period, v] of Object.entries(m.metrics.implied_interest_rate ?? {})) {
+    const interest = v.inputs?.interest;
+    if (typeof interest !== "number" || !Number.isFinite(interest)) continue;
+    (m.metrics.interest_expense ??= {})[period] = { value: interest, unit: "usd", status: v.status, formula: "interest expense (reported)",
+      inputs: {}, sources: v.sources, flags: [], reason: null };
+  }
 
   // ---- facts: one per (metric, period, source) so Vidit's citation markers resolve
   const facts: FinancialFact[] = [];
@@ -587,6 +595,9 @@ export function bundleToMemoParts(input: EngineBundle): MemoParts {
       // What the company does: opening sentences of the 10-K business overview (context.py), else the SIC label.
       description: bundle.context?.company?.description || m.company.sic_description,
       ...(bundle.context?.company?.description && overviewSourceId ? { descriptionSourceId: overviewSourceId } : {}),
+      // SEC industry classification (EDGAR submissions); NAICS is not published by the SEC.
+      ...(m.company.sic_description ? { industry: m.company.sic_description } : {}),
+      ...(m.company.sic ? { sic: m.company.sic } : {}),
     },
     periodLabel: labels[headline] ?? headline,
     facts, metrics, annualTrends, quarterlyTrends, sources, debtMaturities, warnings,

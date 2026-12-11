@@ -112,7 +112,7 @@ export type GoogleTrendsSeries = {
 
 export type Insight = {
   id: string;
-  kind: "performance" | "credit" | "growth" | "risk" | "context";
+  kind: "performance" | "credit" | "growth" | "risk" | "context" | "industry";
   text: string;
   evidenceIds: string[];
   reviewed: boolean;
@@ -149,7 +149,7 @@ export type PrivateProfile = {
 
 export type Memo = {
   id: string;
-  company: { name: string; ticker: string; cik: string; description?: string; descriptionSourceId?: string; kind?: "public" | "private" };
+  company: { name: string; ticker: string; cik: string; description?: string; descriptionSourceId?: string; industry?: string; sic?: string; kind?: "public" | "private" };
   generatedAt: string;
   periodLabel: string;
   facts: FinancialFact[];

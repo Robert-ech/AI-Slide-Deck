@@ -111,3 +111,4 @@
 .dossier-source-section.is-compact li,.dossier-print-measure .dossier-source-section.is-compact li{display:block;break-inside:avoid;border:0;padding:1px 0;font-size:7px;line-height:1.35;color:#4f645d}
 .dossier-source-section.is-compact li>span{margin-right:4px}.dossier-source-section.is-compact li a{color:inherit;text-decoration:none}
 .dossier-source-section.is-compact li small{display:inline;margin-left:4px;font-size:6.5px;color:#8a9a92}
+.dossier-overview>span small.dossier-industry{display:block;margin-top:4px;font-size:7.5px;font-weight:700;letter-spacing:.02em;color:#6f867d;line-height:1.3}

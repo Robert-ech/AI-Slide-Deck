@@ -34,3 +34,36 @@ test("code-fenced JSON is accepted; nothing traceable throws so the caller falls
   await assert.rejects(draftInsightsWithGemini(input, client(JSON.stringify({ insights: [{ kind: "credit", text: "x", evidenceIds: [] }] }))), /no insight/);
   await assert.rejects(draftInsightsWithGemini(input, client("not json")));
 });
+
+test("one item per memo section is kept up to each section's cap; industry items are allowed", async () => {
+  const id = ["ctx:YETI:results-1"];
+  const items = [
+    ...["p1", "p2", "p3"].map((text) => ({ kind: "performance", text, evidenceIds: id })),
+    { kind: "credit", text: "c1", evidenceIds: id }, { kind: "risk", text: "c2", evidenceIds: id }, { kind: "risk", text: "c3", evidenceIds: id },
+    { kind: "growth", text: "g1", evidenceIds: id },
+    { kind: "industry", text: "i1", evidenceIds: id }, { kind: "industry", text: "i2", evidenceIds: id },
+  ];
+  const out = await draftInsightsWithGemini(input, client(JSON.stringify({ insights: items })));
+  assert.deepEqual(out.map((i) => i.text), ["p1", "p2", "c1", "c2", "g1", "i1"]);
+});
+
+test("revenue bridge and debt service figures come from code, not the model", async () => {
+  const sec = "sec:0000000000-26-000001";
+  const withData = {
+    ...input,
+    annual: [
+      { period: "FY2024", end: "2024-12-31", revenue: 350e9, ebitda: null, revenueYoY: null, ebitdaYoY: null, revenueFactIds: [], ebitdaFactIds: [] },
+      { period: "FY2025", end: "2025-12-31", revenue: 402.8e9, ebitda: null, revenueYoY: null, ebitdaYoY: null, revenueFactIds: [], ebitdaFactIds: [] },
+    ],
+    metrics: [...metrics, { id: "engine.interest_expense", label: "Interest expense", period: "FY2025", value: 736e6, unit: "USD" as const,
+      formula: "reported", inputFactIds: ["f1"], status: "reported" as const }],
+  };
+  const out = await draftInsightsWithGemini(withData, client(JSON.stringify({
+    revenueDrivers: { text: "Services +$37.8B and Cloud +$15.5B.", evidenceIds: ["ctx:YETI:results-1"] },
+    debtTerms: { text: "senior unsecured notes; $10.0B committed lines, all undrawn", evidenceIds: ["ctx:YETI:results-1"] },
+    insights: [{ kind: "credit", text: "Watch: x. Offsets: y.", evidenceIds: [sec] }],
+  })));
+  assert.equal(out[0].text, "FY2024 $350.0B → FY2025 $402.8B (+$52.8B, 15.1%): Services +$37.8B and Cloud +$15.5B.");
+  assert.deepEqual(out[0].evidenceIds, ["ctx:YETI:results-1", sec]);
+  assert.equal(out[2].text, "Debt service: $736.0M interest in FY2025; senior unsecured notes; $10.0B committed lines, all undrawn.");
+});
